@@ -22,7 +22,11 @@ public enum Prompts {
   - unknown: the account does not say enough
   kindQuote: the words that show which kind it is.
 
-  amountQuote: the words stating how much money was sent.
+  amountQuote: the words stating how much money was sent. Quote one amount only, such as \
+  "320만원" or "1.2 million won". Do not quote an amount that was only asked for, promised \
+  or not yet paid.
+  moreAmountQuotes: only if the person sent money more than once, the words for each \
+  further amount sent, one amount per item. Otherwise leave it empty. Never add amounts up.
   senderBankQuote: the words naming the bank the person sent the money FROM (their own bank).
   receiverBankQuote: the words naming the bank the money was sent TO.
   whenQuote: the words saying when it was sent, such as "10 minutes ago".

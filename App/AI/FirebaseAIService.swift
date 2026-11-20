@@ -15,6 +15,8 @@ struct IncidentDraftG {
   var kindQuote: String
   @Guide(description: "Exact words from the account stating the amount sent. Empty if none.")
   var amountQuote: String
+  @Guide(description: "Only if money was sent more than once: exact words for each further amount sent, one amount per item. Otherwise empty.")
+  var moreAmountQuotes: [String]
   @Guide(description: "Exact words naming the bank the person sent FROM. Empty if none.")
   var senderBankQuote: String
   @Guide(description: "Exact words naming the bank the money was sent TO. Empty if none.")
@@ -41,7 +43,7 @@ struct IncidentDraftG {
       whenQuote: whenQuote, paymentMethod: paymentMethod, paymentQuote: paymentQuote,
       maliciousApp: maliciousApp,
       maliciousAppQuote: maliciousAppQuote, sharedIdentity: sharedIdentity,
-      sharedIdentityQuote: sharedIdentityQuote
+      sharedIdentityQuote: sharedIdentityQuote, moreAmountQuotes: moreAmountQuotes
     )
   }
 }
@@ -61,6 +63,15 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
     ai = FirebaseAI.firebaseAI(backend: .googleAI())
     remoteConfig = RemoteConfig.remoteConfig()
     remoteConfig.setDefaults(["cloud_model_name": Self.defaultCloudModel as NSObject])
+    #if DEBUG
+      // `-cloudModel <name>` pins the cloud model for a measurement run, so the
+      // report names the model that was actually called.
+      let args = ProcessInfo.processInfo.arguments
+      if let i = args.firstIndex(of: "-cloudModel"), args.indices.contains(i + 1) {
+        _cloudModelName = args[i + 1]
+        fetchedConfig = true
+      }
+    #endif
   }
 
   /// The cloud model name can be changed without an app update. Remote Config is
@@ -114,6 +125,20 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
     response.modelVersion == Self.onDeviceModelVersion ? .onDevice : .cloud
   }
 
+  /// The first cloud request after launch can be refused with "App Check token
+  /// is invalid" while the token that was just issued is still settling (seen
+  /// with the debug provider in the simulator; the next request passes). The same
+  /// request is sent once more to the same place, after a short wait.
+  private func retryingOnce<T>(_ body: () async throws -> T) async throws -> T {
+    do {
+      return try await body()
+    } catch {
+      guard String(describing: error).contains("App Check token is invalid") else { throw error }
+      try? await Task.sleep(nanoseconds: 1_500_000_000)
+      return try await body()
+    }
+  }
+
   // MARK: Private lane
 
   func readOnDevice(_ account: String) async throws -> ExtractionDraft {
@@ -128,9 +153,13 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
     // A second, independent check: refuse text that still holds a long number.
     guard Masker.isClean(maskedAccount) else { throw AIError.notMasked }
     await refreshCloudModelName()
-    let session = ai.generativeModelSession(model: cloudModel, instructions: Prompts.readAccount)
-    let response = try await session.respond(to: maskedAccount, generating: IncidentDraftG.self)
-    return response.content.draft
+    return try await retryingOnce {
+      let session = self.ai.generativeModelSession(
+        model: self.cloudModel, instructions: Prompts.readAccount
+      )
+      let response = try await session.respond(to: maskedAccount, generating: IncidentDraftG.self)
+      return response.content.draft
+    }
   }
 
   func draftStatementOnDevice(input: String) async throws -> String {
@@ -143,8 +172,12 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   func draftStatementInCloud(maskedInput: String) async throws -> String {
     guard Masker.isClean(maskedInput) else { throw AIError.notMasked }
     await refreshCloudModelName()
-    let session = ai.generativeModelSession(model: cloudModel, instructions: Prompts.draftStatement)
-    return try await session.respond(to: maskedInput).content
+    return try await retryingOnce {
+      let session = self.ai.generativeModelSession(
+        model: self.cloudModel, instructions: Prompts.draftStatement
+      )
+      return try await session.respond(to: maskedInput).content
+    }
   }
 
   // MARK: Public lane
@@ -153,13 +186,15 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
     // The input is an official step with no personal data, so Firebase AI Logic's
     // automatic fallback is safe here: on-device when available, cloud otherwise.
     if onDeviceStatus != .available { await refreshCloudModelName() }
-    let hybrid = HybridModel(primary: systemModel, secondary: cloudModel)
-    let session = ai.generativeModelSession(
-      model: hybrid,
-      instructions: Prompts.explainStep(language: language == .ko ? "Korean" : "English")
-    )
-    let response = try await session.respond(to: step)
-    return ModelText(text: response.content, engine: engine(of: response.rawResponse))
+    return try await retryingOnce {
+      let hybrid = HybridModel(primary: self.systemModel, secondary: self.cloudModel)
+      let session = self.ai.generativeModelSession(
+        model: hybrid,
+        instructions: Prompts.explainStep(language: language == .ko ? "Korean" : "English")
+      )
+      let response = try await session.respond(to: step)
+      return ModelText(text: response.content, engine: self.engine(of: response.rawResponse))
+    }
   }
 
   // MARK: Evaluation only
@@ -173,7 +208,10 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
       session = ai.generativeModelSession(model: systemModel)
     default:
       await refreshCloudModelName()
-      session = ai.generativeModelSession(model: cloudModel)
+      return try await retryingOnce {
+        try await self.ai.generativeModelSession(model: self.cloudModel)
+          .respond(to: question).content
+      }
     }
     return try await session.respond(to: question).content
   }

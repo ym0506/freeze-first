@@ -310,6 +310,39 @@ final class VerifierTests: XCTestCase {
     XCTAssertEqual(r2.amountKRW.value, 500_000)
   }
 
+  func testAmountsSentMoreThanOnceAreAddedByCode() {
+    let t = "신협 계좌로 150만원 보내고, 조금 있다가 또 95만원 보내달라 해서 그것도 보냈어요"
+    let d = ExtractionDraft(amountQuote: "150만원", moreAmountQuotes: ["95만원"])
+    let r = v.verify(d, against: t)
+    XCTAssertEqual(r.amountKRW.value, 2_450_000)
+    XCTAssertEqual(r.amountKRW.quote, "150만원 + 95만원")
+    let en = "Paid 1.2 million won on Monday and another 800,000 won on Wednesday."
+    let r2 = v.verify(
+      ExtractionDraft(amountQuote: "1.2 million won", moreAmountQuotes: ["800,000 won"]), against: en
+    )
+    XCTAssertEqual(r2.amountKRW.value, 2_000_000)
+  }
+
+  func testAnAmountCountsOnlyAsOftenAsTheTextStatesIt() {
+    let t = "150만원 보내고 또 95만원 보냈어요"
+    // The same amount twice, when the text states it once: no total.
+    let twice = ExtractionDraft(amountQuote: "150만원", moreAmountQuotes: ["150만원"])
+    XCTAssertNil(v.verify(twice, against: t).amountKRW.value)
+    // Stated twice, counted twice.
+    let t2 = "100만원 보내고 다음 날 또 100만원 보냈어요"
+    let both = ExtractionDraft(amountQuote: "100만원", moreAmountQuotes: ["100만원"])
+    XCTAssertEqual(v.verify(both, against: t2).amountKRW.value, 2_000_000)
+  }
+
+  func testOneUnreadableFurtherAmountDropsTheWholeTotal() {
+    let t = "150만원 보내고 또 95만원 보냈어요"
+    // A partial sum would be a wrong total, so nothing is kept.
+    let invented = ExtractionDraft(amountQuote: "150만원", moreAmountQuotes: ["50만원"])
+    XCTAssertNil(v.verify(invented, against: t).amountKRW.value)
+    let part = ExtractionDraft(amountQuote: "150만원", moreAmountQuotes: ["5만원"])
+    XCTAssertNil(v.verify(part, against: t).amountKRW.value)
+  }
+
   func testNoFallbackWhenTheModelPointedAtUnreadableWords() {
     let t = "어제 오후에 오백만원을 보냈고 10분 전에 은행에 전화했어요"
     let d = ExtractionDraft(amountQuote: "오백만원", whenQuote: "어제 오후에")

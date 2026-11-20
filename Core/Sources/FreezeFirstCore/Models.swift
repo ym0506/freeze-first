@@ -48,6 +48,8 @@ public struct ExtractionDraft: Codable, Equatable, Sendable {
   public var kind: String
   public var kindQuote: String
   public var amountQuote: String
+  /// When money was sent more than once: the words for each further amount.
+  public var moreAmountQuotes: [String]
   public var senderBankQuote: String
   public var receiverBankQuote: String
   public var whenQuote: String
@@ -64,11 +66,12 @@ public struct ExtractionDraft: Codable, Equatable, Sendable {
     paymentMethod: String = "unknown", paymentQuote: String = "",
     maliciousApp: String = "unknown",
     maliciousAppQuote: String = "", sharedIdentity: String = "unknown",
-    sharedIdentityQuote: String = ""
+    sharedIdentityQuote: String = "", moreAmountQuotes: [String] = []
   ) {
     self.kind = kind
     self.kindQuote = kindQuote
     self.amountQuote = amountQuote
+    self.moreAmountQuotes = moreAmountQuotes
     self.senderBankQuote = senderBankQuote
     self.receiverBankQuote = receiverBankQuote
     self.whenQuote = whenQuote

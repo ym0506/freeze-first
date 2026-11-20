@@ -207,6 +207,7 @@ final class AppModel: ObservableObject {
       guard mine == generation else { return }
       // Quotes come back with placeholders; put the real numbers back before checking them.
       draft.amountQuote = Masker.restore(draft.amountQuote, using: mask.table)
+      draft.moreAmountQuotes = draft.moreAmountQuotes.map { Masker.restore($0, using: mask.table) }
       draft.kindQuote = Masker.restore(draft.kindQuote, using: mask.table)
       draft.paymentQuote = Masker.restore(draft.paymentQuote, using: mask.table)
       draft.senderBankQuote = Masker.restore(draft.senderBankQuote, using: mask.table)

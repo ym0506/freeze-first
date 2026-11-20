@@ -54,10 +54,17 @@
       return split == "all" ? all : all.filter { $0.split == split }
     }
 
+    /// `-evalLimit N` keeps the first N cases, for a quick check that a model answers.
+    private func limited(_ cases: [EvalCase], _ args: [String]) -> [EvalCase] {
+      guard let i = args.firstIndex(of: "-evalLimit"), args.indices.contains(i + 1),
+            let n = Int(args[i + 1]) else { return cases }
+      return Array(cases.prefix(n))
+    }
+
     func run(model: AppModel, modes: [String], split: String) async {
       running = true
       defer { running = false }
-      let cases = loadCases(split: split)
+      let cases = limited(loadCases(split: split), model.arguments)
       var report = Report()
       report.device = UIDevice.current.model + " " + UIDevice.current.name
       report.system = UIDevice.current.systemName + " " + UIDevice.current.systemVersion
@@ -115,6 +122,7 @@
             let mask = Masker.mask(c.text)
             var d = try await model.ai.readInCloud(mask.masked)
             d.amountQuote = Masker.restore(d.amountQuote, using: mask.table)
+            d.moreAmountQuotes = d.moreAmountQuotes.map { Masker.restore($0, using: mask.table) }
             d.kindQuote = Masker.restore(d.kindQuote, using: mask.table)
             d.paymentQuote = Masker.restore(d.paymentQuote, using: mask.table)
             d.senderBankQuote = Masker.restore(d.senderBankQuote, using: mask.table)
@@ -128,7 +136,7 @@
           // A refusal or error is scored as what the app would then show (pattern
           // code only) and counted under "errors", so it is never mistaken for a
           // model answer.
-          failure = String(describing: error).prefix(200).description
+          failure = String(describing: error).prefix(700).description
           record = model.verifier.codeOnly(c.text)
         }
         let outcomes = Scoring.score(record, against: c.expected)
@@ -138,7 +146,7 @@
         ))
         let bad = outcomes.filter { $0.value != .correct }.map { "\($0.key)=\($0.value.rawValue)" }
         say("\(engine.rawValue) \(c.id): " + (bad.isEmpty ? "all correct" : bad.sorted().joined(separator: " "))
-          + (failure == nil ? "" : " [error]"))
+          + (failure.map { " [error: \($0)]" } ?? ""))
       }
       let summary = Scoring.summarize(scores)
       say("\(engine.rawValue): correct \(summary.correct)/\(summary.total), missed \(summary.missed), wrong \(summary.wrong), errors \(summary.errors)")

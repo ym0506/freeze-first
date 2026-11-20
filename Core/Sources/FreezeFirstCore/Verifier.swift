@@ -26,18 +26,36 @@ public struct Verifier: Sendable {
       record.paymentMethod = Checked(value: method, origin: .quoted, quote: draft.paymentQuote)
     }
 
-    // Amount. The model points at words; code reads the number. The quote must
+    // Amount. The model points at words; code reads the number. Each quote must
     // hold exactly one amount, and that amount must be one the whole text holds,
-    // so quoting "20만 원" out of "320만 원" gets nothing.
-    let inText = Parsers.money(in: text)
-    let amountQuote = draft.amountQuote.trimmingCharacters(in: .whitespaces)
-    if !amountQuote.isEmpty, Parsers.contains(text, quote: amountQuote) {
-      if let m = Parsers.onlyAmount(in: amountQuote),
-         inText.contains(where: { $0.amountKRW == m.amountKRW }) {
-        record.amountKRW = Checked(value: m.amountKRW, origin: .quoted, quote: amountQuote)
+    // so quoting "20만 원" out of "320만 원" gets nothing. When money was sent
+    // more than once the model points at each amount and code adds them up; an
+    // amount counts only as often as the text states it.
+    let amountQuotes = ([draft.amountQuote] + draft.moreAmountQuotes)
+      .map { $0.trimmingCharacters(in: .whitespaces) }
+      .filter { !$0.isEmpty }
+    if let first = amountQuotes.first, Parsers.contains(text, quote: first) {
+      var left = Parsers.money(in: text).map(\.amountKRW)
+      var total = 0
+      var allRead = true
+      for quote in amountQuotes {
+        guard Parsers.contains(text, quote: quote),
+              let m = Parsers.onlyAmount(in: quote),
+              let at = left.firstIndex(of: m.amountKRW) else {
+          allRead = false
+          break
+        }
+        left.remove(at: at)
+        total += m.amountKRW
       }
-      // The model pointed at real words that code cannot read as one amount
-      // ("오백만원", or two amounts). Do not guess from elsewhere; ask.
+      if allRead {
+        record.amountKRW = Checked(
+          value: total, origin: .quoted, quote: amountQuotes.joined(separator: " + ")
+        )
+      }
+      // The model pointed at real words that code cannot read as one amount each
+      // ("오백만원", or two amounts in one quote). A partial sum would be a wrong
+      // total, so nothing is kept. Do not guess from elsewhere; ask.
     } else if let only = Parsers.onlyAmount(in: text) {
       record.amountKRW = Checked(value: only.amountKRW, origin: .codeFound, quote: only.text)
     }
