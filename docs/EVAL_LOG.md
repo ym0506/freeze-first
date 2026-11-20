@@ -105,6 +105,37 @@ necessarily a wrong one: several of the six look like the same bank's general cu
 line rather than its fraud line, and that has not been checked. Until each of the six is
 checked against the bank's own page, no claim is made from this comparison.
 
+## 2026-11-20 (late night) — a bank is placed only when the words say which side
+
+The wrong values above were mostly a bank on the wrong side. From the three dev cases
+only, a rule was added: the side the model gives is kept only when the words next to the
+bank's name show it ("제 … 계좌에서", "…(으)로", "from my … account", "to …", or an
+account number straight after the name). Otherwise the bank is recorded as named but
+unplaced, and the review screen asks. Three new tests, 59 in all. The held cases were
+not read for this change, and were then run once.
+
+Commit c4b46e5, same model and simulator:
+
+| Split | Cases | Correct | Missed | Wrong | Errors |
+|---|---|---|---|---|---|
+| dev | 14 | 108 / 112 | 4 | 0 | 0 |
+| held | 26 | 186 / 208 | 19 | 3 | 1 |
+
+On the held cases wrong values went from 6 to 3 and correct ones from 193 to 186. That
+is the trade the rule makes: bank sides the text does not settle are now asked for
+instead of guessed. Not all of the drop is the rule, though:
+
+- One held request failed again with a 503 after 180 seconds (a different case from the
+  earlier run), which costs the fields the model would have filled.
+- In one dev case and one held case the model's answer filled almost nothing, with no
+  error, where the earlier run had filled everything. The same prompt and text gave
+  different answers on different runs; each split was run once per commit and no run
+  was repeated to get a better number.
+
+The three wrong held values left: K19 (time) and E07 (amount), wrong with and without a
+model, and one receiving bank (K20) that passed the new rule. It has not been looked at,
+so that the held cases stay unseen.
+
 ## Not yet run
 
 - On-device model (Apple Foundation Models through Firebase AI Logic). In the simulator

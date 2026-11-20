@@ -82,6 +82,9 @@ A phone number or a deadline that is wrong is worse than none. So:
   and that amount must be one your text states, so a model cannot pick "20만 원" out of
   "320만 원". Otherwise the value is dropped and you are asked. The kind of fraud and how
   the money was sent need a quote too, and both can be corrected on the review screen.
+- A bank the model points at must be named in your text, and it is put on the sending or
+  the receiving side only when the words next to its name say which ("from my … account",
+  "to …"). If they do not, the app says it saw the bank and asks you where it belongs.
 - The statement is the one place a model writes prose. Any number in it that is not in your
   account raises a warning, and the text is yours to edit.
 - Phone numbers come only from a table of bank fraud lines. A number is shown only if it has
@@ -104,14 +107,15 @@ is counted apart from a missing one, because a wrong value is the worse outcome.
 | | Correct | Missing | Wrong |
 |---|---|---|---|
 | Pattern code only, no model | 129 | 76 | 3 |
-| Cloud model (`gemini-3.5-flash-lite`, masked text) | 193 | 9 | 6 |
+| Cloud model (`gemini-3.5-flash-lite`, masked text) | 186 | 19 | 3 |
 | On-device model | not yet run | | |
 
-Four of the six wrong cloud values are a bank placed on the wrong side (sent from or sent
-to) where the text does not settle it. The check confirms that the bank is named in your
-text; it cannot confirm the side, which is why the review screen shows the quote and lets
-you change it. Method, raw results and what went wrong along the way are in
-[docs/EVAL_LOG.md](docs/EVAL_LOG.md).
+An earlier run of the cloud model scored 193 correct with 6 wrong. Four of those six were
+a bank placed on the wrong side (sent from or sent to) where the text does not settle it.
+The app now keeps the side only when the words next to the bank's name show it, and asks
+otherwise, which is why fewer fields are filled and fewer are wrong. Each configuration
+was run once; answers varied between runs, and one request in each run timed out. Method,
+raw results and what went wrong along the way are in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
 
 
 ## Run it
