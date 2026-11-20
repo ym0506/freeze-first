@@ -1,5 +1,5 @@
 {
-  "version": "KR-2026-11-20",
+  "version": "KR-2026-11-21",
   "banks": [
     {
       "id": "kb",
@@ -14,7 +14,7 @@
       ],
       "hotline": "1588-9999",
       "hotlineSource": "https://obank.kbstar.com/quics?page=C019933&QSL=F",
-      "verifiedOn": "2026-11-20",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -28,7 +28,7 @@
       ],
       "hotline": "1599-8000",
       "hotlineSource": "https://www.shinhan.com/hpe/index.jsp#050701000000",
-      "verifiedOn": "2026-11-20",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -42,8 +42,8 @@
         "KEB"
       ],
       "hotline": "1599-1111",
-      "hotlineSource": "https://www.kebhana.com/cont/customer/customer05/customer0501/index.jsp",
-      "verifiedOn": "2026-11-20",
+      "hotlineSource": "https://www.kebhana.com/myhana/prevent/wpcus402_173c.do?_menuNo=62517",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -56,7 +56,7 @@
       ],
       "hotline": "1588-5000",
       "hotlineSource": "https://spot.wooribank.com/pot/Dream?withyou=CQACR0001",
-      "verifiedOn": "2026-11-20",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -71,8 +71,9 @@
         "nonghyup"
       ],
       "hotline": "1661-3000",
-      "hotlineSource": "https://banking.nonghyup.com/nhbank.html",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://banking.nonghyup.com/servlet/IPECP0111I.view",
+      "verifiedOn": "2026-11-21",
+      "open24h": true
     },
     {
       "id": "ibk",
@@ -84,8 +85,8 @@
         "IBK"
       ],
       "hotline": "1566-2566",
-      "hotlineSource": "https://www.ibk.co.kr/customer/loss/phone.jsp",
-      "verifiedOn": "2026-11-20",
+      "hotlineSource": "https://www.ibk.co.kr/financetech/efinance/safe/safe_main.jsp",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -100,7 +101,7 @@
       ],
       "hotline": "1588-1599",
       "hotlineSource": "https://www.standardchartered.co.kr/np/kr/cm/cc/ContactCenterInfo.jsp",
-      "verifiedOn": "2026-11-20",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -115,7 +116,7 @@
       ],
       "hotline": "1599-8888",
       "hotlineSource": "https://www.kakaobank.com/view/customer",
-      "verifiedOn": "2026-11-20",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -129,8 +130,8 @@
         "tossbank"
       ],
       "hotline": "1661-7654",
-      "hotlineSource": "https://www.tossbank.com/",
-      "verifiedOn": "2026-11-20",
+      "hotlineSource": "https://www.tossbank.com/articles/voicephishing-response-manual",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -144,8 +145,9 @@
         "kbank"
       ],
       "hotline": "1522-1000",
-      "hotlineSource": "https://www.kbanknow.com/web/customer/faq/list",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.kbanknow.com/web/customer/support/consult?tab=phone-consult",
+      "verifiedOn": "2026-11-21",
+      "open24h": true
     },
     {
       "id": "post",
@@ -158,8 +160,8 @@
         "post office"
       ],
       "hotline": "1588-1900",
-      "hotlineSource": "https://www.epostbank.go.kr/ENDMDM0000.do",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.epostbank.go.kr/CCDMDM0000.do",
+      "verifiedOn": "2026-11-21"
     },
     {
       "id": "mg",
@@ -171,8 +173,8 @@
         "saemaul"
       ],
       "hotline": "1599-9000",
-      "hotlineSource": "https://www.kfcc.co.kr/customer/customerservice.do",
-      "verifiedOn": "2026-11-20",
+      "hotlineSource": "https://www.kfcc.co.kr/customer/cus0502_01.do",
+      "verifiedOn": "2026-11-21",
       "open24h": true
     },
     {
@@ -186,8 +188,9 @@
         "credit union"
       ],
       "hotline": "1566-6000",
-      "hotlineSource": "https://www.cu.co.kr/cu/main.do",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.cu.co.kr/cu/cm/cntnts/cntntsView.do?mi=100464&cntntsId=1196",
+      "verifiedOn": "2026-11-21",
+      "open24h": true
     },
     {
       "id": "suhyup",
@@ -200,8 +203,8 @@
         "suhyup"
       ],
       "hotline": "1588-1515",
-      "hotlineSource": "https://www.suhyup-bank.com/",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.suhyup-bank.com/ib20/mnu/PBM00017",
+      "verifiedOn": "2026-11-21"
     },
     {
       "id": "busan",
@@ -213,8 +216,9 @@
         "busan bank"
       ],
       "hotline": "1588-6200",
-      "hotlineSource": "https://www.busanbank.co.kr/ib20/mnu/BHP00001",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.busanbank.co.kr/ib20/mnu/BHPCSC370001001",
+      "verifiedOn": "2026-11-21",
+      "open24h": true
     },
     {
       "id": "im",
@@ -228,8 +232,8 @@
         "daegu bank"
       ],
       "hotline": "1588-5050",
-      "hotlineSource": "https://www.imbank.co.kr/dgb_ebz_main.jsp",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.imbank.co.kr/cms/fsv/sdb_2/sdb_22/sdb_222/1187032_1468.html",
+      "verifiedOn": "2026-11-21"
     },
     {
       "id": "kyongnam",
@@ -241,8 +245,9 @@
         "kyongnam"
       ],
       "hotline": "1600-8585",
-      "hotlineSource": "https://www.knbank.co.kr/ib20/mnu/BHP000000000001",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.knbank.co.kr/ib20/mnu/BHPCSC100000000",
+      "verifiedOn": "2026-11-21",
+      "open24h": true
     },
     {
       "id": "gwangju",
@@ -254,8 +259,8 @@
         "gwangju bank"
       ],
       "hotline": "1588-3388",
-      "hotlineSource": "https://pib.kjbank.com/ib20/mnu/BPB0000000001",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.kjbank.com/ib20/mnu/BHPCSCN010500",
+      "verifiedOn": "2026-11-21"
     },
     {
       "id": "jeonbuk",
@@ -266,8 +271,8 @@
         "jeonbuk"
       ],
       "hotline": "1588-4477",
-      "hotlineSource": "https://www.jbbank.co.kr/",
-      "verifiedOn": "2026-11-20"
+      "hotlineSource": "https://www.jbbank.co.kr/acdt_arst_regt.act?_MENU_PRJ_TYPE_=CUSTOMER",
+      "verifiedOn": "2026-11-21"
     }
   ]
 }

@@ -42,6 +42,22 @@ struct ReviewView: View {
           }
         }
 
+        if !model.account.isEmpty {
+          Card {
+            SectionTitle(text: model.s("Your words", "내가 쓴 글"))
+            Text(highlightedAccount)
+              .font(.subheadline)
+              .foregroundStyle(Theme.ink)
+              .accessibilityIdentifier("highlightedAccount")
+            Text(model.s(
+              "Highlighted: the words each value below was read from. A value with no words behind it is left empty.",
+              "색칠한 부분이 아래 각 값의 근거가 된 말입니다. 근거가 없는 값은 비워 둡니다."
+            ))
+            .font(.caption)
+            .foregroundStyle(Theme.soft)
+          }
+        }
+
         Text(model.s("Check these before we show your steps",
                      "순서를 보여 드리기 전에 확인해 주세요"))
           .font(.title3.weight(.bold))
@@ -194,6 +210,25 @@ struct ReviewView: View {
     }
   }
 
+  /// The person's own text with every quoted span marked, so "the model quotes,
+  /// the app decides" is visible at a glance.
+  private var highlightedAccount: AttributedString {
+    var out = AttributedString(model.account)
+    let r = model.record
+    var quotes: [String?] = [
+      r.kind.quote, r.paymentMethod.quote, r.senderBankID.quote, r.receiverBankID.quote,
+      r.minutesSinceTransfer.quote, r.maliciousApp.quote, r.sharedIdentity.quote,
+      r.receiverAccount.quote,
+    ]
+    quotes += (r.amountKRW.quote ?? "").components(separatedBy: " + ")
+    for quote in quotes.compactMap({ $0 }) where quote.count >= 2 {
+      if let range = out.range(of: quote, options: .caseInsensitive) {
+        out[range].backgroundColor = Theme.device.opacity(0.22)
+      }
+    }
+    return out
+  }
+
   /// Banks the text names without saying which side they were on. The app does
   /// not guess; it says what it saw and leaves the two choices above to the person.
   @ViewBuilder private var unplacedBanksNote: some View {
@@ -206,7 +241,7 @@ struct ReviewView: View {
       let list = names.joined(separator: ", ")
       Label(model.s(
         "Your text names \(list) but does not say whether the money left it or went to it. Choose it above where it belongs.",
-        "글에 \(list)이(가) 나오지만 보낸 쪽인지 받은 쪽인지는 적혀 있지 않습니다. 위에서 맞는 칸에 골라 주세요."
+        "글에 나온 \(list): 보낸 쪽인지 받은 쪽인지는 적혀 있지 않습니다. 위에서 맞는 칸에 골라 주세요."
       ), systemImage: "questionmark.circle")
         .font(.footnote)
         .foregroundStyle(Theme.urgent)
@@ -335,8 +370,8 @@ struct ConsentSheet: View {
           .font(.footnote)
           .foregroundStyle(Theme.soft)
           Text(model.s(
-            "This build uses Google's no-cost tier. Google's terms for unpaid use of the Gemini API apply to what is sent, and they differ from the paid terms. Read them before you decide.",
-            "이 빌드는 구글의 무료 등급을 씁니다. 보낸 내용에는 Gemini API의 무료 이용 약관이 적용되며 유료 약관과 다릅니다. 정하기 전에 읽어 보세요."
+            "This build uses Google's no-cost tier. Under Google's terms for unpaid use, what is sent may be used to improve Google's products and may be read by human reviewers. The paid terms do not allow that.",
+            "이 빌드는 구글의 무료 등급을 씁니다. 무료 이용 약관에 따르면 보낸 내용은 구글 제품 개선에 쓰일 수 있고 사람이 읽을 수 있습니다. 유료 약관에서는 그렇지 않습니다."
           ))
           .font(.footnote)
           .foregroundStyle(Theme.soft)

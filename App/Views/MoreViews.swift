@@ -32,7 +32,24 @@ struct StatementView: View {
           .tint(Theme.cloud)
           .accessibilityIdentifier("allowCloudToggle")
 
+          if model.onDeviceStatus != .available, !allowCloud {
+            Label(model.s("The on-device model is not answering on this device, so a draft needs the cloud option.",
+                          "이 기기에서는 기기 안 모델이 응답하지 않아, 초안을 만들려면 클라우드 선택이 필요합니다."),
+                  systemImage: "iphone.slash")
+              .font(.footnote)
+              .foregroundStyle(Theme.urgent)
+          }
           if allowCloud {
+            Text(model.s(
+              "This build uses Google's no-cost tier: what is sent may be used to improve Google's products and may be read by human reviewers.",
+              "이 빌드는 구글의 무료 등급을 씁니다. 보낸 내용은 구글 제품 개선에 쓰일 수 있고 사람이 읽을 수 있습니다."
+            ))
+            .font(.footnote)
+            .foregroundStyle(Theme.soft)
+            Link(model.s("Gemini API terms: unpaid services", "Gemini API 약관: 무료 이용"),
+                 destination: URL(string: "https://ai.google.dev/gemini-api/terms#unpaid-services")!)
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(Theme.cloud)
             SectionTitle(text: model.s("This exact text would be sent", "아래 글자 그대로 보냅니다"))
             Text(preview.input)
               .font(.footnote)
@@ -155,6 +172,7 @@ struct LedgerView: View {
     case .readAccount: return model.s("Read your account", "내 글 읽기")
     case .explainStep: return model.s("Put official wording in plain words", "공식 문장 풀어 쓰기")
     case .draftStatement: return model.s("Draft the written statement", "경위서 초안")
+    case .deviceCheck: return model.s("Check that the on-device model answers", "기기 안 모델 응답 확인")
     }
   }
 
@@ -162,6 +180,12 @@ struct LedgerView: View {
     if e.engine != .cloud {
       return model.s("Nothing was sent. The work was done on this phone.",
                      "보낸 것이 없습니다. 이 폰에서 처리했습니다.")
+    }
+    if e.failed, e.publicTextOnly {
+      return model.s(
+        "Up to \(e.charactersSent) characters of official text may have been sent, and no usable answer came back. Nothing you wrote.",
+        "공식 문장 최대 \(e.charactersSent)자가 나갔을 수 있고 쓸 수 있는 답은 오지 않았습니다. 내가 쓴 글은 없습니다."
+      )
     }
     if e.failed {
       return model.s(
@@ -175,11 +199,25 @@ struct LedgerView: View {
     }
     let hidden = e.masked.isEmpty
       ? model.s("no numbers needed hiding", "가릴 번호 없음")
-      : e.masked.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+      : e.masked.sorted { $0.key < $1.key }
+        .map { "\(kindName($0.key)) \($0.value)" }.joined(separator: ", ")
     return model.s(
       "Sent \(e.charactersSent) characters after you agreed. Hidden first: \(hidden).",
       "동의한 뒤 \(e.charactersSent)자를 보냈습니다. 먼저 가린 것: \(hidden)."
     )
+  }
+}
+
+extension LedgerView {
+  /// The kinds of number the app hides, in words rather than code names.
+  func kindName(_ key: String) -> String {
+    switch key {
+    case "account": return model.s("account numbers", "계좌번호")
+    case "phone": return model.s("phone numbers", "전화번호")
+    case "residentID": return model.s("ID numbers", "주민·외국인등록번호")
+    case "card": return model.s("card numbers", "카드번호")
+    default: return model.s("other long numbers", "그 밖의 긴 숫자")
+    }
   }
 }
 

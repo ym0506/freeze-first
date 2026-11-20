@@ -9,6 +9,7 @@
     var onDeviceStatus: OnDeviceStatus
     var cloudConfigured: Bool { true }
     var cloudModelName: String { "stub" }
+    func probeOnDevice() async -> Bool { onDeviceStatus == .available }
 
     private func pause() async {
       try? await Task.sleep(nanoseconds: 700_000_000)
@@ -72,7 +73,8 @@
     func explain(step: String, language: AppLanguage) async throws -> ModelText {
       await pause()
       let lead = language == .ko ? "[시험용 대역] " : "[stub] "
-      return ModelText(text: lead + step, engine: onDeviceStatus == .available ? .onDevice : .cloud)
+      return ModelText(text: lead + step, engine: onDeviceStatus == .available ? .onDevice : .cloud,
+                       triedOnDeviceFirst: onDeviceStatus == .available)
     }
 
     func draftStatementOnDevice(input: String) async throws -> String {

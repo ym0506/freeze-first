@@ -30,6 +30,9 @@ struct RootView: View {
     .task {
       #if DEBUG
         if model.arguments.contains("-runEval") { model.path = [.eval] }
+      #endif
+      await model.probeDevice()
+      #if DEBUG
         await model.runDemoIfAsked()
       #endif
     }
@@ -111,7 +114,7 @@ struct HomeView: View {
           if model.isReading {
             ProgressView().tint(Theme.card)
           } else {
-            Text(model.ai.onDeviceStatus == .available
+            Text(model.onDeviceStatus == .available
               ? model.s("Read it on this iPhone", "이 아이폰에서 읽기")
               : model.s("Find what can be found", "찾을 수 있는 것 찾기"))
           }
@@ -167,7 +170,7 @@ struct HomeView: View {
   }
 
   private var statusCard: some View {
-    let status = model.ai.onDeviceStatus
+    let status = model.onDeviceStatus
     let (icon, color, title, detail): (String, Color, String, String) = {
       switch status {
       case .available:
@@ -180,6 +183,11 @@ struct HomeView: View {
                 model.s("On-device model is off", "기기 안 모델이 꺼져 있음"),
                 model.s("Turn on Apple Intelligence in Settings to read on this phone. Until then the app works by pattern, and can ask the cloud only if you allow it.",
                         "설정에서 Apple Intelligence를 켜면 이 폰에서 읽습니다. 그 전에는 패턴으로 찾고, 허락할 때만 클라우드에 묻습니다."))
+      case .notResponding:
+        return ("iphone.slash", Theme.urgent,
+                model.s("On-device model does not answer here", "기기 안 모델이 응답하지 않음"),
+                model.s("The system reports it as available, but a test request got no answer. The app works by pattern, and can ask the cloud only if you allow it, with numbers hidden.",
+                        "시스템은 사용 가능하다고 하지만 시험 요청에 답이 없습니다. 패턴으로 찾고, 허락할 때만 번호를 가린 채 클라우드에 묻습니다."))
       case .notReady:
         return ("arrow.down.circle", Theme.soft,
                 model.s("On-device model is downloading", "기기 안 모델을 내려받는 중"),
@@ -227,9 +235,12 @@ struct HomeView: View {
           .foregroundStyle(Theme.urgent)
         Spacer()
         #if DEBUG
-          Button("Eval") { model.path.append(.eval) }
-            .font(.footnote)
-            .foregroundStyle(Theme.soft)
+          // Shown only when asked for, so it stays out of recordings.
+          if model.arguments.contains("-debugTools") {
+            Button("Eval") { model.path.append(.eval) }
+              .font(.footnote)
+              .foregroundStyle(Theme.soft)
+          }
         #endif
       }
     }

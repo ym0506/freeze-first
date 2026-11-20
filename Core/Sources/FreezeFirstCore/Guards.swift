@@ -23,6 +23,18 @@ public enum Guards {
     return numbers(in: output).filter { !allowed.contains($0) }.sorted()
   }
 
+  /// Turns "1. …", "2) …" at the start of a line into a dash. List numbering is
+  /// layout, not content, and would otherwise count as numbers the model added.
+  /// Only a marker at the start of a line is touched; a number inside a sentence stays.
+  public static func withoutListNumbers(_ text: String) -> String {
+    text.components(separatedBy: "\n").map { line -> String in
+      guard let r = line.range(of: #"^\s*\d{1,2}[.)]\s+"#, options: .regularExpression) else {
+        return line
+      }
+      return "- " + line[r.upperBound...]
+    }.joined(separator: "\n")
+  }
+
   /// Placeholders such as "[ACCOUNT-1]" that the model dropped or altered.
   public static func missingPlaceholders(in output: String, expected: [String]) -> [String] {
     expected.filter { !output.contains($0) }.sorted()
@@ -44,16 +56,18 @@ public enum Guards {
 public struct LedgerEntry: Codable, Equatable, Sendable, Identifiable {
   public enum Purpose: String, Codable, Sendable {
     case readAccount, explainStep, draftStatement
+    /// A one-word test of the on-device model with a fixed prompt.
+    case deviceCheck
   }
 
   public let id: UUID
   public let date: Date
   public let purpose: Purpose
-  public let engine: Engine
+  public var engine: Engine
   /// True when the request contained nothing the person wrote.
   public let publicTextOnly: Bool
   /// Characters sent off the device (0 for on-device work).
-  public let charactersSent: Int
+  public var charactersSent: Int
   /// What was hidden before sending, e.g. ["account": 1].
   public let masked: [String: Int]
   public let note: String

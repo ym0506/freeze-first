@@ -80,13 +80,11 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   /// contacted only here, on the way to a cloud request the person has agreed
   /// to (or a public-lane request), never at launch.
   private func refreshCloudModelName() async {
-    let already = lock.withLock { () -> Bool in
-      let was = fetchedConfig
-      fetchedConfig = true
-      return was
-    }
-    guard !already else { return }
-    _ = try? await remoteConfig.fetchAndActivate()
+    guard !lock.withLock({ fetchedConfig }) else { return }
+    // Marked as done only when the fetch worked, so a failure is tried again
+    // on the next cloud request.
+    guard (try? await remoteConfig.fetchAndActivate()) != nil else { return }
+    lock.withLock { fetchedConfig = true }
     let name = remoteConfig.configValue(forKey: "cloud_model_name").stringValue
     if !name.isEmpty { lock.withLock { _cloudModelName = name } }
   }
@@ -131,14 +129,63 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   /// is invalid" while the token that was just issued is still settling (seen
   /// with the debug provider in the simulator; the next request passes). The same
   /// request is sent once more to the same place, after a short wait.
-  private func retryingOnce<T>(_ body: () async throws -> T) async throws -> T {
+  private func retryingOnce<T: Sendable>(
+    timeout: Double, _ body: @escaping @Sendable () async throws -> T
+  ) async throws -> T {
     do {
-      return try await body()
+      return try await Self.withTimeout(timeout, body)
     } catch {
       guard String(describing: error).contains("App Check token is invalid") else { throw error }
       try? await Task.sleep(nanoseconds: 1_500_000_000)
-      return try await body()
+      return try await Self.withTimeout(timeout, body)
     }
+  }
+
+  /// In the first hour nobody should watch a spinner for three minutes, which is
+  /// how long a stalled cloud request took before failing. The caller gets an
+  /// error after `seconds` and falls back to what it already has.
+  private static func withTimeout<T: Sendable>(
+    _ seconds: Double, _ body: @escaping @Sendable () async throws -> T
+  ) async throws -> T {
+    let once = Once()
+    return try await withCheckedThrowingContinuation { continuation in
+      let work = Task {
+        do {
+          let value = try await body()
+          if once.claim() { continuation.resume(returning: value) }
+        } catch {
+          if once.claim() { continuation.resume(throwing: error) }
+        }
+      }
+      Task {
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        if once.claim() {
+          work.cancel()
+          continuation.resume(throwing: AIError.timedOut)
+        }
+      }
+    }
+  }
+
+  private final class Once: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func claim() -> Bool {
+      lock.withLock {
+        if done { return false }
+        done = true
+        return true
+      }
+    }
+  }
+
+  func probeOnDevice() async -> Bool {
+    guard onDeviceStatus == .available else { return false }
+    let answer = try? await Self.withTimeout(20) {
+      try await self.ai.generativeModelSession(model: self.systemModel)
+        .respond(to: "Reply with the single word OK.").content
+    }
+    return answer != nil
   }
 
   // MARK: Private lane
@@ -155,13 +202,21 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
     // A second, independent check: refuse text that still holds a long number.
     guard Masker.isClean(maskedAccount) else { throw AIError.notMasked }
     await refreshCloudModelName()
-    return try await retryingOnce {
+    let ask: @Sendable () async throws -> ExtractionDraft = {
       let session = self.ai.generativeModelSession(
         model: self.cloudModel, instructions: Prompts.readAccount
       )
       let response = try await session.respond(to: maskedAccount, generating: IncidentDraftG.self)
       return response.content.draft
     }
+    let draft = try await retryingOnce(timeout: 25, ask)
+    // Now and then the model returns the shape with nothing in it. The same
+    // text is asked once more, to the same place; a second empty answer stands.
+    if draft.kindQuote.isEmpty, draft.amountQuote.isEmpty, draft.paymentQuote.isEmpty,
+       let again = try? await retryingOnce(timeout: 25, ask) {
+      return again
+    }
+    return draft
   }
 
   func draftStatementOnDevice(input: String) async throws -> String {
@@ -174,7 +229,7 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   func draftStatementInCloud(maskedInput: String) async throws -> String {
     guard Masker.isClean(maskedInput) else { throw AIError.notMasked }
     await refreshCloudModelName()
-    return try await retryingOnce {
+    return try await retryingOnce(timeout: 45) {
       let session = self.ai.generativeModelSession(
         model: self.cloudModel, instructions: Prompts.draftStatement
       )
@@ -187,15 +242,19 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   func explain(step: String, language: AppLanguage) async throws -> ModelText {
     // The input is an official step with no personal data, so Firebase AI Logic's
     // automatic fallback is safe here: on-device when available, cloud otherwise.
-    if onDeviceStatus != .available { await refreshCloudModelName() }
-    return try await retryingOnce {
+    let deviceFirst = onDeviceStatus == .available
+    await refreshCloudModelName()
+    return try await retryingOnce(timeout: 40) {
       let hybrid = HybridModel(primary: self.systemModel, secondary: self.cloudModel)
       let session = self.ai.generativeModelSession(
         model: hybrid,
         instructions: Prompts.explainStep(language: language == .ko ? "Korean" : "English")
       )
       let response = try await session.respond(to: step)
-      return ModelText(text: response.content, engine: self.engine(of: response.rawResponse))
+      return ModelText(
+        text: response.content, engine: self.engine(of: response.rawResponse),
+        triedOnDeviceFirst: deviceFirst
+      )
     }
   }
 
@@ -210,7 +269,7 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
       session = ai.generativeModelSession(model: systemModel)
     default:
       await refreshCloudModelName()
-      return try await retryingOnce {
+      return try await retryingOnce(timeout: 25) {
         try await self.ai.generativeModelSession(model: self.cloudModel)
           .respond(to: question).content
       }

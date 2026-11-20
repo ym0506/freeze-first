@@ -232,6 +232,19 @@ final class MaskerTests: XCTestCase {
   }
 }
 
+final class ListNumberTests: XCTestCase {
+  func testListMarkersAreNotCountedAsAddedNumbers() {
+    let source = "피해금을 송금한 금융회사 또는 입금받은 금융회사 콜센터에 즉시 전화하여 지급정지 신청 (경찰청 112)"
+    let rewrite = "1. 돈을 보낸 은행이나 받은 은행에 바로 전화하세요.\n2) 지급정지를 신청하세요.\n경찰 112에도 전화할 수 있습니다."
+    let plain = Guards.withoutListNumbers(rewrite)
+    XCTAssertTrue(plain.hasPrefix("- 돈을 보낸"))
+    XCTAssertEqual(Guards.inventedNumbers(in: plain, source: source), [])
+    // A number inside a sentence is still caught.
+    let bad = Guards.withoutListNumbers("1. 30분 안에 전화하세요.")
+    XCTAssertEqual(Guards.inventedNumbers(in: bad, source: source), ["30"])
+  }
+}
+
 final class VerifierTests: XCTestCase {
   let v = Verifier(banks: testBanks)
   let text = """

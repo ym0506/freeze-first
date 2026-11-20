@@ -12,6 +12,8 @@ enum Route: Hashable {
 struct Explanation: Equatable {
   var text: String?
   var engine: Engine = .none
+  /// The on-device model was tried first and the cloud model answered.
+  var fellBack = false
   var rejected: [String] = []
   var failed: String?
   var loading = false
@@ -68,6 +70,9 @@ final class AppModel: ObservableObject {
   /// When the account was read. Elapsed time in the script counts from here.
   @Published var readAt: Date?
   @Published var isReading = false
+  /// True once a test request showed that the on-device model, though reported
+  /// as available, does not answer here.
+  @Published var deviceProbeFailed = false
   @Published var readNotice: String?
   @Published var pendingMask: MaskResult?
   @Published var doneSteps: Set<String> = [] { didSet { save() } }
@@ -123,7 +128,7 @@ final class AppModel: ObservableObject {
     generation += 1
     let mine = generation
     let text = account
-    let status = ai.onDeviceStatus
+    let status = onDeviceStatus
     if status == .available {
       do {
         let draft = try await ai.readOnDevice(text)
@@ -153,7 +158,12 @@ final class AppModel: ObservableObject {
   /// Why no model read the text, in the current language. Shown on the review
   /// screen whenever the record came from pattern code alone.
   var noModelNotice: String {
-    switch ai.onDeviceStatus {
+    switch onDeviceStatus {
+    case .notResponding:
+      return s(
+        "The on-device model is reported as available here but does not answer. Values below were found by pattern only.",
+        "이 기기는 기기 안 모델이 있다고 나오지만 응답하지 않습니다. 아래 값은 패턴으로만 찾은 것입니다."
+      )
     case .available:
       return s(
         "The on-device model could not read this text. Values below were found by pattern only.",
@@ -180,6 +190,50 @@ final class AppModel: ObservableObject {
         "이 빌드에는 Firebase 설정이 없어 모델을 쓸 수 없습니다. 아래 값은 패턴으로만 찾은 것입니다."
       )
     }
+  }
+
+  /// What the system reports, corrected by what a test request showed.
+  var onDeviceStatus: OnDeviceStatus {
+    let reported = ai.onDeviceStatus
+    return reported == .available && deviceProbeFailed ? .notResponding : reported
+  }
+
+  /// Run once at launch. The system can report the model as available when it
+  /// cannot answer, and the first screen should not promise what will not happen.
+  /// The prompt is fixed and holds nothing the person wrote.
+  func probeDevice() async {
+    guard ai.onDeviceStatus == .available else { return }
+    let ok = await ai.probeOnDevice()
+    deviceProbeFailed = !ok
+    if ok { log(.deviceCheck, engine: .onDevice, publicOnly: true, sent: 0) }
+  }
+
+  /// An error in words a person can use, in the current language.
+  func describe(_ error: Error) -> String {
+    let raw = String(describing: error)
+    if case AIError.timedOut = error {
+      return s("The model did not answer in time.", "모델이 제때 답하지 않았습니다.")
+    }
+    if case AIError.notMasked = error {
+      return s("The text still held a long number, so it was not sent.",
+               "글에 긴 숫자가 남아 있어 보내지 않았습니다.")
+    }
+    if case AIError.onDeviceUnavailable = error {
+      return s("The on-device model is not available on this device.",
+               "이 기기에서는 기기 안 모델을 쓸 수 없습니다.")
+    }
+    if raw.contains("429") || raw.contains("quota") {
+      return s("The cloud model's free daily limit has been reached.",
+               "클라우드 모델의 무료 하루 한도를 다 썼습니다.")
+    }
+    if raw.contains("GenerationError") || raw.contains("FoundationModels") {
+      return s("The on-device model could not produce an answer.",
+               "기기 안 모델이 답을 만들지 못했습니다.")
+    }
+    if raw.contains("NSURLErrorDomain") || raw.contains("offline") {
+      return s("There is no network connection.", "네트워크에 연결되어 있지 않습니다.")
+    }
+    return s("The model did not return an answer.", "모델이 답을 돌려주지 않았습니다.")
   }
 
   /// Step one of a cloud read: show the person exactly what would be sent.
@@ -226,7 +280,7 @@ final class AppModel: ObservableObject {
       readNotice = s(
         "The text was sent but no usable answer came back: ",
         "글은 보냈지만 쓸 수 있는 답이 오지 않았습니다: "
-      ) + error.localizedDescription
+      ) + describe(error)
     }
   }
 
@@ -265,18 +319,29 @@ final class AppModel: ObservableObject {
   func explain(_ source: RuleSource) async {
     explanations[source.id] = Explanation(loading: true)
     let mine = generation
+    // Written down before the request, like the private lane. Which model will
+    // answer is Firebase AI Logic's choice, so the entry starts from the first
+    // choice and is corrected when the answer says who gave it.
+    let deviceFirst = onDeviceStatus == .available
+    let entry = log(.explainStep, engine: deviceFirst ? .onDevice : .cloud, publicOnly: true,
+                    sent: deviceFirst ? 0 : source.quote.count)
     do {
       let out = try await ai.explain(step: source.quote, language: language)
-      let invented = Guards.inventedNumbers(in: out.text, source: source.quote)
-      log(.explainStep, engine: out.engine, publicOnly: true,
-          sent: out.engine == .cloud ? source.quote.count : 0)
+      let plain = Guards.withoutListNumbers(out.text)
+      let invented = Guards.inventedNumbers(in: plain, source: source.quote)
+      amend(entry, engine: out.engine, sent: out.engine == .cloud ? source.quote.count : 0)
       guard mine == generation else { return }
+      let fellBack = out.engine == .cloud && out.triedOnDeviceFirst
       explanations[source.id] = invented.isEmpty
-        ? Explanation(text: out.text, engine: out.engine)
-        : Explanation(engine: out.engine, rejected: invented)
+        ? Explanation(text: plain, engine: out.engine, fellBack: fellBack)
+        : Explanation(engine: out.engine, fellBack: fellBack, rejected: invented)
     } catch {
+      // The fallback may have reached the cloud before failing, so the entry
+      // says the official text was sent.
+      amend(entry, engine: .cloud, sent: source.quote.count)
+      markFailed(entry)
       guard mine == generation else { return }
-      explanations[source.id] = Explanation(failed: error.localizedDescription)
+      explanations[source.id] = Explanation(failed: describe(error))
     }
   }
 
@@ -313,6 +378,15 @@ final class AppModel: ObservableObject {
         ))
       }
     }
+    if text == nil, onDeviceStatus != .available {
+      guard mine == generation else { return }
+      statement.loading = false
+      statement.failed = (notes.first.map { $0 + " " } ?? "") + s(
+        "The on-device model is not answering on this device, so there is no draft. You can switch on the cloud option above.",
+        "이 기기에서는 기기 안 모델이 응답하지 않아 초안이 없습니다. 위의 클라우드 선택을 켜면 만들 수 있습니다."
+      )
+      return
+    }
     if text == nil {
       do {
         text = try await ai.draftStatementOnDevice(input: input)
@@ -321,7 +395,7 @@ final class AppModel: ObservableObject {
       } catch {
         guard mine == generation else { return }
         statement.loading = false
-        statement.failed = (notes.first.map { $0 + " " } ?? "") + error.localizedDescription
+        statement.failed = (notes.first.map { $0 + " " } ?? "") + describe(error)
         return
       }
     }
@@ -347,7 +421,7 @@ final class AppModel: ObservableObject {
   }
 
   #if DEBUG
-    /// Development only: `-demo <ko|en> <0|1|2> <review|plan|statement|ledger|sources|consent>`
+    /// Development only: `-demo <ko|en> <0|1|2> <review|plan|statement|ledger|sources|consent|cloudReview|cloudPlan>`
     /// fills in an example, reads it and opens a screen, for screenshots and recordings.
     func runDemoIfAsked() async {
       guard let i = arguments.firstIndex(of: "-demo"), arguments.indices.contains(i + 3) else {
@@ -355,11 +429,22 @@ final class AppModel: ObservableObject {
       }
       language = AppLanguage(rawValue: arguments[i + 1]) ?? .en
       account = DemoText.examples(language)[min(Int(arguments[i + 2]) ?? 0, 2)]
+      // `-demoText "<text>"` replaces the example with any text.
+      if let t = arguments.firstIndex(of: "-demoText"), arguments.indices.contains(t + 1) {
+        account = arguments[t + 1]
+      }
       let target = arguments[i + 3]
       if target == "home" { return }
       await read()
       switch target {
       case "consent": prepareCloudRead()
+      case "cloudReview":
+        prepareCloudRead()
+        await readInCloud()
+      case "cloudPlan":
+        prepareCloudRead()
+        await readInCloud()
+        makePlan()
       case "plan": makePlan()
       case "statement":
         makePlan()
@@ -390,6 +475,14 @@ final class AppModel: ObservableObject {
     ledger.insert(entry, at: 0)
     save()
     return entry.id
+  }
+
+  private func amend(_ id: UUID, engine: Engine, sent: Int) {
+    if let i = ledger.firstIndex(where: { $0.id == id }) {
+      ledger[i].engine = engine
+      ledger[i].charactersSent = sent
+      save()
+    }
   }
 
   private func markFailed(_ id: UUID) {

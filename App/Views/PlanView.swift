@@ -58,6 +58,12 @@ struct StepCard: View {
   let number: Int
   let step: PlannedStep
   @State private var showSources = false
+  @State private var expanded = false
+
+  /// The first official sentence behind this step, if it has one.
+  private var explainable: RuleSource? {
+    step.sources.first { !$0.quote.isEmpty }
+  }
 
   private var done: Bool { model.doneSteps.contains(step.id) }
 
@@ -71,7 +77,14 @@ struct StepCard: View {
           .background(done ? Theme.device : Theme.line.opacity(0.6), in: Circle())
         VStack(alignment: .leading, spacing: 6) {
           Text(step.title).font(.headline).foregroundStyle(Theme.ink)
+          // Short first, so the number to call is on screen without scrolling.
           Text(step.body).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.85))
+            .lineLimit(expanded ? nil : 3)
+          Button(expanded ? model.s("Less", "접기") : model.s("More", "더 보기")) {
+            withAnimation(.snappy) { expanded.toggle() }
+          }
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Theme.soft)
         }
       }
 
@@ -90,7 +103,7 @@ struct StepCard: View {
               Image(systemName: "phone.fill")
               VStack(alignment: .leading, spacing: 1) {
                 Text(call.number).font(.title3.monospacedDigit().weight(.bold))
-                Text(call.label).font(.footnote)
+                Text(call.label).font(.footnote).multilineTextAlignment(.leading)
               }
               Spacer()
             }
@@ -142,6 +155,32 @@ struct StepCard: View {
           }
           .foregroundStyle(Theme.cloud)
         }
+      }
+
+      // The public lane: official wording only, so Firebase AI Logic's hybrid
+      // model may answer on the phone or fall back to the cloud by itself.
+      if let source = explainable, model.onDeviceStatus != .notConfigured,
+         model.explanations[source.id] == nil {
+        Button {
+          withAnimation(.snappy) { showSources = true }
+          Task { await model.explain(source) }
+        } label: {
+          VStack(alignment: .leading, spacing: 2) {
+            Label(model.s("Put the official wording in plain words", "공식 문장을 쉬운 말로 풀기"),
+                  systemImage: "sparkles")
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(Theme.ink)
+            Text(model.s("Hybrid: this iPhone first, the cloud if it cannot. Only the official sentence is used.",
+                         "하이브리드: 이 아이폰이 먼저, 안 되면 클라우드. 공식 문장만 씁니다."))
+              .font(.caption)
+              .foregroundStyle(Theme.soft)
+              .multilineTextAlignment(.leading)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(10)
+          .background(Theme.line.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .accessibilityIdentifier("plainWords-\(step.id)")
       }
 
       HStack {
@@ -240,12 +279,20 @@ struct SourceBlock: View {
           .foregroundStyle(Theme.cloud)
       }
 
-      if !source.quote.isEmpty && model.ai.onDeviceStatus != .notConfigured {
+      if !source.quote.isEmpty && model.onDeviceStatus != .notConfigured {
         if let e = explanation, e.loading {
           ProgressView()
         } else if let e = explanation, let text = e.text {
           VStack(alignment: .leading, spacing: 6) {
             EngineBadge(engine: e.engine)
+            Text(e.fellBack
+              ? model.s("This iPhone was tried first and could not answer, so Firebase AI Logic passed the official sentence to the cloud model.",
+                        "이 아이폰이 먼저 시도했으나 답하지 못해, Firebase AI Logic이 공식 문장을 클라우드 모델로 넘겼습니다.")
+              : e.engine == .onDevice
+                ? model.s("Answered on this iPhone. Nothing was sent.", "이 아이폰에서 답했습니다. 보낸 것이 없습니다.")
+                : model.s("The cloud model answered.", "클라우드 모델이 답했습니다."))
+              .font(.caption.weight(.semibold))
+              .foregroundStyle(e.engine == .onDevice ? Theme.device : Theme.cloud)
             Text(text).font(.subheadline).foregroundStyle(Theme.ink)
             Text(model.s("A model rewrote the official text above. No personal data was in the request. Every number was checked against the original.",
                          "모델이 위 공식 문장을 풀어 쓴 것입니다. 요청에 개인 정보는 없었습니다. 숫자는 모두 원문과 대조했습니다."))

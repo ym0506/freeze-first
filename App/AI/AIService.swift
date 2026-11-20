@@ -12,11 +12,17 @@ enum OnDeviceStatus: Equatable {
   case notEligible
   /// The app has no Firebase configuration, so no model can be reached at all.
   case notConfigured
+  /// The system reports the model as available, but it did not answer a test
+  /// request. Seen in the simulator when Apple Intelligence is off on the Mac.
+  case notResponding
 }
 
-struct ModelText {
+struct ModelText: Sendable {
   let text: String
   let engine: Engine
+  /// True when the on-device model was the first choice for this request. With
+  /// `engine == .cloud` it means Firebase AI Logic fell back to the cloud.
+  var triedOnDeviceFirst = false
 }
 
 /// Every model call the app makes. All of them go through Firebase AI Logic.
@@ -36,6 +42,10 @@ protocol AIService {
   var onDeviceStatus: OnDeviceStatus { get }
   var cloudConfigured: Bool { get }
   var cloudModelName: String { get }
+
+  /// Asks the on-device model for one word, with a fixed prompt that holds
+  /// nothing the person wrote, to learn whether it really answers.
+  func probeOnDevice() async -> Bool
 
   /// Private lane, on the device.
   func readOnDevice(_ account: String) async throws -> ExtractionDraft
@@ -61,9 +71,11 @@ enum AIError: LocalizedError {
   case onDeviceUnavailable(OnDeviceStatus)
   case notConfigured
   case notMasked
+  case timedOut
 
   var errorDescription: String? {
     switch self {
+    case .timedOut: return "The model did not answer in time."
     case let .onDeviceUnavailable(status): return "On-device model unavailable: \(status)"
     case .notConfigured: return "Firebase is not configured in this build."
     case .notMasked: return "Refused to send text that still contains account or phone numbers."
@@ -77,6 +89,7 @@ struct UnconfiguredAIService: AIService {
   var onDeviceStatus: OnDeviceStatus { .notConfigured }
   var cloudConfigured: Bool { false }
   var cloudModelName: String { "" }
+  func probeOnDevice() async -> Bool { false }
   func readOnDevice(_: String) async throws -> ExtractionDraft { throw AIError.notConfigured }
   func readInCloud(_: String) async throws -> ExtractionDraft { throw AIError.notConfigured }
   func explain(step _: String, language _: AppLanguage) async throws -> ModelText {

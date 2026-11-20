@@ -44,6 +44,18 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  FreezeFirstUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: FreezeFirst
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.freezefirst.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FreezeFirst
 schemes:
   FreezeFirst:
     build:
@@ -51,3 +63,7 @@ schemes:
         FreezeFirst: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - FreezeFirstUITests
