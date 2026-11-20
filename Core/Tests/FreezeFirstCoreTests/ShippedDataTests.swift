@@ -93,3 +93,69 @@ final class CodeOnlyBaselineTests: XCTestCase {
     }
   }
 }
+
+/// Checks the shipped rulebook as a whole: every kind of fraud and every way of
+/// paying leads to exactly one urgent step, and no step states a number that
+/// its own sources do not.
+final class ShippedPlanTests: XCTestCase {
+  private func load() throws -> (Rulebook, BankDirectory) {
+    let root = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+    let read = { (n: String) in try Data(contentsOf: root.appendingPathComponent("App/Resources/\(n)")) }
+    return (try Rulebook.load(from: read("rulebook.json")),
+            try BankDirectory.load(from: read("banks.json")))
+  }
+
+  func testEveryCombinationHasOneUrgentStep() throws {
+    let (book, banks) = try load()
+    let planner = Planner(rulebook: book, banks: banks)
+    let urgent: Set<String> = [
+      "freeze-call", "freeze-call-investment", "cash-112", "other-payment-112", "goods-112",
+    ]
+    for kind in ScamKind.allCases {
+      for payment in PaymentMethod.allCases {
+        var r = IncidentRecord()
+        r.kind = Checked(value: kind, origin: .typed)
+        r.paymentMethod = Checked(value: payment, origin: .typed)
+        let ids = planner.plan(for: r, now: Date(), language: .en).map(\.id)
+        XCTAssertEqual(ids.filter(urgent.contains).count, 1, "\(kind) \(payment): \(ids)")
+        XCTAssertTrue(ids.contains("consult-1394"))
+      }
+    }
+  }
+
+  func testStepNumbersComeFromTheirSources() throws {
+    let (book, _) = try load()
+    for step in book.steps {
+      let cited = step.sourceIDs.compactMap { book.source($0) }
+      let allowed = cited.map { $0.quote + " " + $0.title }.joined(separator: " ")
+        + " " + (step.calls ?? []).compactMap(\.number).joined(separator: " ")
+      for body in [step.title.en, step.title.ko, step.body.en, step.body.ko] {
+        XCTAssertEqual(Guards.inventedNumbers(in: body, source: allowed), [], "\(step.id): \(body)")
+      }
+    }
+  }
+
+  func testSameBankOnBothSidesGivesOneButton() throws {
+    let (book, banks) = try load()
+    var r = IncidentRecord()
+    r.kind = Checked(value: .impersonation, origin: .typed)
+    r.senderBankID = Checked(value: "kb", origin: .typed)
+    r.receiverBankID = Checked(value: "kb", origin: .typed)
+    let freeze = Planner(rulebook: book, banks: banks)
+      .plan(for: r, now: Date(), language: .en).first { $0.id == "freeze-call" }!
+    XCTAssertEqual(Set(freeze.calls.map(\.number)).count, freeze.calls.count)
+  }
+
+  func testScriptAgesWithTheClock() throws {
+    let (_, banks) = try load()
+    var r = IncidentRecord()
+    r.minutesSinceTransfer = Checked(value: 10, origin: .quoted)
+    XCTAssertTrue(CallScript.freezeRequest(record: r, banks: banks).korean.contains("약 10분 전에"))
+    XCTAssertTrue(
+      CallScript.freezeRequest(record: r, banks: banks, minutesSinceRead: 120).korean
+        .contains("약 2시간 전에")
+    )
+  }
+}

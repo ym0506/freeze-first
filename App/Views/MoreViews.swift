@@ -72,6 +72,13 @@ struct StatementView: View {
               }
               .foregroundStyle(Theme.ink)
             }
+            if model.statement.stale {
+              Label(model.s("The facts were changed after this draft was written. Draft it again.",
+                            "이 초안을 쓴 뒤에 사실을 고쳤습니다. 초안을 다시 만드세요."),
+                    systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(Theme.urgent)
+            }
             ForEach(model.statement.warnings, id: \.self) { warning in
               Label(warning, systemImage: "exclamationmark.triangle.fill")
                 .font(.footnote)
@@ -111,8 +118,8 @@ struct LedgerView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
         Text(model.s(
-          "Every time a model was used, and what was sent. The app has no account, no server of its own and no analytics.",
-          "모델을 쓴 모든 기록과 보낸 내용입니다. 이 앱에는 계정도, 자체 서버도, 사용 기록 수집도 없습니다."
+          "Every time a model was used and how much was sent, including attempts that failed. The exact text is shown to you before sending, not kept here. The app has no account and no server of its own.",
+          "모델을 쓴 모든 기록과 보낸 분량입니다. 실패한 시도도 남깁니다. 보낸 글 자체는 보내기 전에 보여 드리며 여기에 저장하지 않습니다. 이 앱에는 계정도 자체 서버도 없습니다."
         ))
         .font(.subheadline)
         .foregroundStyle(Theme.soft)
@@ -155,6 +162,12 @@ struct LedgerView: View {
     if e.engine != .cloud {
       return model.s("Nothing was sent. The work was done on this phone.",
                      "보낸 것이 없습니다. 이 폰에서 처리했습니다.")
+    }
+    if e.failed {
+      return model.s(
+        "Sent \(e.charactersSent) characters after you agreed, but no usable answer came back. The text still left the phone.",
+        "동의한 뒤 \(e.charactersSent)자를 보냈지만 쓸 수 있는 답이 오지 않았습니다. 글은 폰 밖으로 나갔습니다."
+      )
     }
     if e.publicTextOnly {
       return model.s("Sent \(e.charactersSent) characters of official text. Nothing you wrote.",

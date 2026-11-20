@@ -19,9 +19,19 @@ struct ReviewView: View {
           }
         }
 
-        if let notice = model.readNotice {
+        if model.isReading {
           Card {
-            Text(notice).font(.subheadline).foregroundStyle(Theme.ink)
+            HStack(spacing: 10) {
+              ProgressView()
+              Text(model.s("Waiting for the model. The values below may change.",
+                           "모델의 답을 기다리는 중입니다. 아래 값이 바뀔 수 있습니다."))
+                .font(.subheadline)
+            }
+          }
+        } else if model.readEngine == .none || model.readNotice != nil {
+          Card {
+            Text(model.readNotice ?? model.noModelNotice)
+              .font(.subheadline).foregroundStyle(Theme.ink)
             if model.ai.cloudConfigured {
               Button(model.s("See what a cloud read would send", "클라우드로 보낼 내용 미리 보기")) {
                 model.prepareCloudRead()
@@ -39,6 +49,8 @@ struct ReviewView: View {
 
         Card {
           kindRow
+          Divider()
+          paymentRow
           Divider()
           amountRow
           Divider()
@@ -134,6 +146,33 @@ struct ReviewView: View {
     case .investment: return model.s("Fake investment", "투자 사기")
     case .goodsTrade: return model.s("Paid for goods that never came", "물건·서비스 거래 사기")
     case .unknown: return model.s("Not sure", "잘 모르겠음")
+    }
+  }
+
+  private var paymentRow: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(model.s("How the money was sent", "돈을 보낸 방법")).font(.subheadline.weight(.semibold))
+      Picker("", selection: Binding(
+        get: { model.record.paymentMethod.value ?? .unknown },
+        set: { model.record.paymentMethod = Checked(value: $0, origin: .typed) }
+      )) {
+        Text(model.s("Bank transfer", "계좌 이체")).tag(PaymentMethod.bankTransfer)
+        Text(model.s("Cash handed over", "현금을 직접 건넴")).tag(PaymentMethod.cashHandover)
+        Text(model.s("Gift card codes", "상품권 번호")).tag(PaymentMethod.giftCard)
+        Text(model.s("Crypto", "가상자산")).tag(PaymentMethod.crypto)
+        Text(model.s("Card payment", "카드 결제")).tag(PaymentMethod.card)
+        Text(model.s("Not sure", "잘 모르겠음")).tag(PaymentMethod.unknown)
+      }
+      .pickerStyle(.menu)
+      .labelsHidden()
+      .tint(Theme.ink)
+      .padding(.leading, -12)
+      .accessibilityIdentifier("paymentPicker")
+      originNote(model.record.paymentMethod)
+      Text(model.s("This also decides the steps. If left as not sure, the bank-transfer steps are shown.",
+                   "이 값도 순서를 정합니다. 모르겠음으로 두면 계좌 이체 기준 순서를 보여 줍니다."))
+        .font(.footnote)
+        .foregroundStyle(Theme.soft)
     }
   }
 
@@ -274,6 +313,16 @@ struct ConsentSheet: View {
           ))
           .font(.footnote)
           .foregroundStyle(Theme.soft)
+          Text(model.s(
+            "This build uses Google's no-cost tier. Google's terms for unpaid use of the Gemini API apply to what is sent, and they differ from the paid terms. Read them before you decide.",
+            "이 빌드는 구글의 무료 등급을 씁니다. 보낸 내용에는 Gemini API의 무료 이용 약관이 적용되며 유료 약관과 다릅니다. 정하기 전에 읽어 보세요."
+          ))
+          .font(.footnote)
+          .foregroundStyle(Theme.soft)
+          Link(model.s("Gemini API terms: unpaid services", "Gemini API 약관: 무료 이용"),
+               destination: URL(string: "https://ai.google.dev/gemini-api/terms#unpaid-services")!)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.cloud)
 
           Button(model.s("Send this to the cloud model", "이 내용을 클라우드 모델로 보내기")) {
             Task { await model.readInCloud() }

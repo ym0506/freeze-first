@@ -48,6 +48,42 @@ final class MoneyTests: XCTestCase {
     XCTAssertEqual(amounts("called me 3 times"), [])
   }
 
+  func testSectionsAndShorthand() {
+    XCTAssertEqual(amounts("3천5백만원"), [35_000_000])
+    XCTAssertEqual(amounts("3천500만원"), [35_000_000])
+    XCTAssertEqual(amounts("1천500만원을 송금"), [15_000_000])
+    XCTAssertEqual(amounts("2억5천"), [250_000_000])
+    XCTAssertEqual(amounts("1억 2천"), [120_000_000])
+    XCTAssertEqual(amounts("2억 5천만원"), [250_000_000])
+    XCTAssertEqual(amounts("3천 만원"), [30_000_000])
+    XCTAssertEqual(amounts("3백50만원"), [3_500_000])
+    XCTAssertEqual(amounts("10만 5천원"), [105_000])
+    XCTAssertEqual(amounts("5백만원"), [5_000_000])
+    XCTAssertEqual(amounts("0.5억"), [50_000_000])
+    XCTAssertEqual(amounts("1,000만원"), [10_000_000])
+  }
+
+  func testThingsThatLookLikeMoneyButAreNot() {
+    for t in [
+      "2천5백", "5만원권 400장을 건넸어요", "3~4천만원", "2,3백만원",
+      "비밀번호 1234만 알려줬어요", "뒷자리 7890만 기억나요", "1588-1234 원격제어 앱",
+      "010-1234-5678 원래 번호", "피해자가 3만 명이라고", "3.200.000 won", "1.000만원",
+      "in 2026 won't matter", "110-234-567890 won", "500 wonderful",
+    ] {
+      XCTAssertEqual(amounts(t), [], t)
+    }
+  }
+
+  func testHugeNumbersDoNotCrash() {
+    for t in [
+      "국민은행 110234567890 억울해요", "계좌 110234567890억 아니고",
+      "카드번호 9410123456789012만 불러줬어요", "99999999999999999999원",
+      "sent 99999999999999999999 won",
+    ] {
+      XCTAssertEqual(amounts(t), [], t)
+    }
+  }
+
   func testTwoAmounts() {
     XCTAssertEqual(amounts("처음에 100만 원, 다음에 250만 원"), [1_000_000, 2_500_000])
   }
@@ -55,19 +91,29 @@ final class MoneyTests: XCTestCase {
 
 final class TimeAndNumberTests: XCTestCase {
   func testMinutesAgo() {
-    XCTAssertEqual(Parsers.minutesAgo(in: "10분 전에 보냈어요")?.minutes, 10)
-    XCTAssertEqual(Parsers.minutesAgo(in: "2시간 전")?.minutes, 120)
-    XCTAssertEqual(Parsers.minutesAgo(in: "about 20 minutes ago")?.minutes, 20)
-    XCTAssertEqual(Parsers.minutesAgo(in: "an hour ago I sent it")?.minutes, 60)
-    XCTAssertEqual(Parsers.minutesAgo(in: "방금 보냈는데")?.minutes, 0)
-    XCTAssertNil(Parsers.minutesAgo(in: "어제 오후"))
+    XCTAssertEqual(Parsers.onlyTime(in: "10분 전에 보냈어요")?.minutes, 10)
+    XCTAssertEqual(Parsers.onlyTime(in: "2시간 전")?.minutes, 120)
+    XCTAssertEqual(Parsers.onlyTime(in: "about 20 minutes ago")?.minutes, 20)
+    XCTAssertEqual(Parsers.onlyTime(in: "an hour ago I sent it")?.minutes, 60)
+    XCTAssertEqual(Parsers.onlyTime(in: "방금 보냈는데")?.minutes, 0)
+    XCTAssertNil(Parsers.onlyTime(in: "어제 오후"))
+    XCTAssertEqual(Parsers.onlyTime(in: "1시간 30분 전에 보냈어요")?.minutes, 90)
+    XCTAssertEqual(Parsers.onlyTime(in: "2 hours and 15 minutes ago")?.minutes, 135)
+    XCTAssertEqual(Parsers.onlyTime(in: "1 hour 30 minutes ago")?.minutes, 90)
+    XCTAssertEqual(Parsers.onlyTime(in: "이틀 전")?.minutes, nil)
+    // Two different times: code cannot tell which is the transfer.
+    XCTAssertNil(Parsers.onlyTime(in: "10분 전에 전화가 왔고 방금 보냈어요"))
+    // A deadline, not a time ago.
+    XCTAssertNil(Parsers.onlyTime(in: "11월 20일 전까지 보내라고 해서"))
+    // Huge numbers do not crash and are not times.
+    XCTAssertNil(Parsers.onlyTime(in: "9999999999999999일 전"))
   }
 
   func testAccountVersusPhone() {
     let t = "계좌 110-234-567890 로 보냈고 010-1234-5678 에서 전화가 왔어요"
     let found = Parsers.sensitiveNumbers(in: t)
     XCTAssertEqual(found.map(\.kind), [.account, .phone])
-    XCTAssertEqual(Parsers.accountNumbers(in: t), ["110-234-567890"])
+    XCTAssertEqual(Parsers.receivingAccount(in: t, bankAliases: []), "110-234-567890")
   }
 
   func testResidentAndCard() {
@@ -75,8 +121,17 @@ final class TimeAndNumberTests: XCTestCase {
     XCTAssertEqual(Parsers.sensitiveNumbers(in: t).map(\.kind), [.residentID, .card])
   }
 
-  func testShortNumbersIgnored() {
-    XCTAssertEqual(Parsers.accountNumbers(in: "2026-11-20 오후 3시, 112에 신고"), [])
+  func testOnlyAReceivingAccountIsAccepted() {
+    let aliases = testBanks.allAliases
+    func account(_ t: String) -> String? { Parsers.receivingAccount(in: t, bankAliases: aliases) }
+    XCTAssertEqual(account("국민은행 110-234-567890 으로 보냈어요"), "110-234-567890")
+    XCTAssertNil(account("070-4123-5678 번호로 전화가 와서 300만원 보냈어요"))
+    XCTAssertNil(account("0507-1234-5678 로 연락이 왔어요"))
+    XCTAssertNil(account("+82 10-1234-5678 에서 전화"))
+    XCTAssertNil(account("사업자등록번호 123-45-67890"))
+    XCTAssertNil(account("송장번호 123456789012"))
+    XCTAssertNil(account("제 신한 계좌 110-123-456789에서 300만원 보냈어요"))
+    XCTAssertNil(account("2026-11-20 오후 3시, 112에 신고"))
   }
 
   func testQuoteContainment() {
@@ -105,6 +160,19 @@ final class BankTests: XCTestCase {
     XCTAssertNil(testBanks.onlyBank(in: "은행"))
   }
 
+  func testOrdinaryWordsAreNotBanks() {
+    for t in [
+      "계좌 하나 만들어서", "하나도 모르겠어요", "자신한테 보내라고", "확신한다고",
+      "신한카드로 결제", "국민건강보험공단 직원", "국민연금", "KB증권", "NH투자증권 계좌로",
+      "my friend Hana told me", "국민 여러분",
+    ] {
+      XCTAssertEqual(testBanks.mentions(in: t).map(\.bankID), [], t)
+    }
+    XCTAssertEqual(testBanks.mentions(in: "국민으로 보냈어요").map(\.bankID), ["kb"])
+    XCTAssertEqual(testBanks.mentions(in: "신한에서 보냈고").map(\.bankID), ["shinhan"])
+    XCTAssertEqual(testBanks.mentions(in: "KB 계좌로").map(\.bankID), ["kb"])
+  }
+
   func testHotlineNeedsSourceAndDate() {
     XCTAssertEqual(testBanks.bank(id: "kb")?.verifiedHotline, "1588-0000")
     XCTAssertNil(testBanks.bank(id: "nh")?.verifiedHotline)
@@ -130,21 +198,25 @@ final class MaskerTests: XCTestCase {
 
   func testAwkwardFormatsAreStillHidden() {
     let samples = [
-      "카드 1234567890123456 을 불러줬어요",
-      "주민번호 9001011234567",
-      "+82 10 1234 5678 로 전화",
-      "계좌 110 234 567890",
-      "계좌 110.234.567890",
-      "국민110-234-567890으로",
+      "카드 1234567890123456 을 불러줬어요", "주민번호 9001011234567", "+82 10 1234 5678 로 전화",
+      "계좌 110 234 567890", "계좌 110.234.567890", "국민110-234-567890으로",
+      "010 - 1234 - 5678", "010\u{2013}1234\u{2013}5678", "010,1234,5678", "(02) 123-4567",
+      "계좌 110/234/567890", "110_234_567890", "\u{FF11}\u{FF11}\u{FF10}-234-567890",
+      "인증번호 482913", "비밀번호 1234 알려줌", "여권 M12345678", "OTP 123456",
     ]
     for t in samples {
       let r = Masker.mask(t)
       XCTAssertFalse(r.isEmpty, t)
       XCTAssertTrue(Masker.isClean(r.masked), r.masked)
-      XCTAssertEqual(Masker.restore(r.masked, using: r.table), t)
-      let longRun = r.masked.range(of: #"[0-9]{6,}"#, options: .regularExpression)
-      XCTAssertNil(longRun, r.masked)
+      XCTAssertEqual(Masker.restore(r.masked, using: r.table), Masker.canonical(t))
+      XCTAssertNil(r.masked.range(of: #"[0-9]{4,}"#, options: .regularExpression), r.masked)
     }
+  }
+
+  func testIsCleanIsAnIndependentCheck() {
+    XCTAssertFalse(Masker.isClean("계좌 110 - 234 - 567890 으로"))
+    XCTAssertFalse(Masker.isClean("1 1 0 2 3 4 5 6"))
+    XCTAssertTrue(Masker.isClean("320만 원을 3,200,000원으로 [ACCOUNT-1] 에 보냄"))
   }
 
   func testAmountsSurviveMasking() {
@@ -216,6 +288,42 @@ final class VerifierTests: XCTestCase {
     let r = v.verify(d, against: t)
     XCTAssertNil(r.senderBankID.value)
     XCTAssertNil(r.receiverBankID.value)
+  }
+
+  func testAPartOfANumberIsNotAccepted() {
+    // "20만 원" is inside "320만 원" but is not an amount the text states.
+    let d = ExtractionDraft(amountQuote: "20만 원", whenQuote: "0분 전")
+    let r = v.verify(d, against: text)
+    XCTAssertNil(r.amountKRW.value)
+    XCTAssertNil(r.minutesSinceTransfer.value)
+    let digits = "3,200,000원을 15분 전에 보냈어요"
+    let r2 = v.verify(ExtractionDraft(amountQuote: "200,000원", whenQuote: "5분 전"), against: digits)
+    XCTAssertNil(r2.amountKRW.value)
+    XCTAssertNil(r2.minutesSinceTransfer.value)
+  }
+
+  func testAQuoteWithTwoAmountsIsNotAccepted() {
+    let t = "3천만원 대출해준다고 해서 수수료 50만원 보냈어요"
+    let r = v.verify(ExtractionDraft(amountQuote: t), against: t)
+    XCTAssertNil(r.amountKRW.value)
+    let r2 = v.verify(ExtractionDraft(amountQuote: "수수료 50만원"), against: t)
+    XCTAssertEqual(r2.amountKRW.value, 500_000)
+  }
+
+  func testNoFallbackWhenTheModelPointedAtUnreadableWords() {
+    let t = "어제 오후에 오백만원을 보냈고 10분 전에 은행에 전화했어요"
+    let d = ExtractionDraft(amountQuote: "오백만원", whenQuote: "어제 오후에")
+    let r = v.verify(d, against: t)
+    XCTAssertNil(r.amountKRW.value)
+    XCTAssertNil(r.minutesSinceTransfer.value, "the call time must not stand in for the transfer")
+  }
+
+  func testPaymentMethodNeedsAQuote() {
+    let d = ExtractionDraft(paymentMethod: "giftCard")
+    XCTAssertNil(v.verify(d, against: text).paymentMethod.value)
+    let cash = "검사라는 사람이 보낸 직원에게 현금 500만원을 직접 건넸어요"
+    let d2 = ExtractionDraft(paymentMethod: "cashHandover", paymentQuote: "현금 500만원을 직접 건넸어요")
+    XCTAssertEqual(v.verify(d2, against: cash).paymentMethod.value, .cashHandover)
   }
 
   func testCodeOnlyStillFindsNumbers() {
@@ -349,7 +457,7 @@ final class ScriptAndGuardTests: XCTestCase {
     XCTAssertTrue(s.korean.contains("지급정지를 요청합니다"))
     XCTAssertTrue(s.english.contains("3,200,000 won"))
     XCTAssertEqual(s.gaps, [])
-    let allowed = "3200000 320 110-234-567890 10"
+    let allowed = "3,200,000 320 110-234-567890 10"
     XCTAssertEqual(Guards.inventedNumbers(in: s.korean + s.english, source: allowed), [])
   }
 
@@ -365,6 +473,8 @@ final class ScriptAndGuardTests: XCTestCase {
     XCTAssertEqual(
       Guards.inventedNumbers(in: "5영업일 안에 1588-9999로 전화", source: source), ["15889999", "5"]
     )
+    // A different amount is caught even when its digits sit inside the real one.
+    XCTAssertEqual(Guards.inventedNumbers(in: "200,000원", source: "3,200,000원"), ["200000"])
   }
 
   func testPlaceholdersMustSurvive() {

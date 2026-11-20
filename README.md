@@ -49,30 +49,41 @@ lanes and uses hybrid inference differently in each.
 | Used for | Reading your account; drafting your statement | Putting an official sentence in plain words |
 
 - **Reading the account** runs on the device with structured output (`@Generable`). If the
-  device has no model, the app still finds amounts, account numbers and times with plain
-  code and asks you for the rest. A cloud read is offered, never taken silently: you see the
-  text with numbers replaced by placeholders such as `[ACCOUNT-1]` before anything is sent.
-- **Drafting the statement** is on the device by default. With your consent it uses
-  `HybridModel(primary: cloud, secondary: on-device)`: the cloud writes better formal Korean,
-  and the device takes over when there is no network. The real numbers are put back into the
-  draft on the phone.
+  device has no model, the app still finds one amount, one account number and one time with
+  plain code and asks you for the rest. A cloud read is offered, never taken silently: you
+  see the text with numbers replaced by placeholders such as `[ACCOUNT-1]` before anything
+  is sent.
+- **Drafting the statement** is on the device by default. With your consent the cloud model
+  writes it instead, from the masked text, and the real numbers are put back on the phone.
+  If the cloud fails, the phone writes the draft and the screen says the text had already
+  been sent.
 - **Plain-words explanations** of official text use
   `HybridModel(primary: on-device, secondary: cloud)`. The request contains nothing you
   wrote, so automatic fallback is safe here.
-- Every result carries a badge saying which model produced it, read from the response
-  itself, and **What left this phone** lists every model call and what was sent.
+- `HybridModel` is deliberately kept out of the private lane. Its fallback is silent, so
+  after a failed cloud attempt the app could not say truthfully whether your text had left
+  the phone. There the app calls one model, records the attempt before sending, and falls
+  back in the open.
+- Every result carries a badge saying which model produced it, and **What left this phone**
+  lists every model call and how much was sent, including attempts that failed.
 
 All inference goes through Firebase AI Logic (`App/AI/FirebaseAIService.swift`). App Check is
 installed before Firebase starts (debug provider in development, App Attest in release).
-Remote Config can change the cloud model name without an app update. There is no account, no
-database and no analytics: the incident is stored only on the phone, encrypted at rest.
+Remote Config can change the cloud model name without an app update, and is fetched only on
+the way to a cloud request. There is no account, no database and no Analytics SDK. The
+incident is stored only on the phone, encrypted at rest and excluded from backups.
 
 ## The model quotes, the app decides
 
 A phone number or a deadline that is wrong is worse than none. So:
 
-- The model never supplies a number. It quotes the words that state the amount; code parses
-  them. If the quoted words are not in your text, the value is dropped and you are asked.
+- For the record, the model never supplies a number. It quotes the words that state the
+  amount; code parses them. The quote must be in your text, must hold exactly one amount,
+  and that amount must be one your text states, so a model cannot pick "20만 원" out of
+  "320만 원". Otherwise the value is dropped and you are asked. The kind of fraud and how
+  the money was sent need a quote too, and both can be corrected on the review screen.
+- The statement is the one place a model writes prose. Any number in it that is not in your
+  account raises a warning, and the text is yours to edit.
 - Phone numbers come only from a table of bank fraud lines. A number is shown only if it has
   a source page and the date it was checked. Otherwise the app says it has no verified number.
 - Steps and deadlines come from a rulebook in which every step cites an official source,
@@ -107,6 +118,12 @@ cd Core && swift test    # parsing, masking, quote checks, rule engine, shipped 
   collected from victims.
 - Names and places in your text are not masked before a cloud request. That is why the app
   shows the exact text and asks.
+- The default setup uses the no-cost Gemini Developer API tier. Google's terms for unpaid
+  use apply to text sent to the cloud and differ from the paid terms; the consent screen
+  links to them. A real release should use a billing-enabled project.
+- Pattern code can still be wrong: with no model, an account that states one amount is read
+  as having sent that amount, even if it was only an offer. Such values are marked "found by
+  pattern" for you to confirm. See `docs/EVAL_LOG.md`.
 - iOS 26 only. On-device inference needs Apple Intelligence; phones without it use the
   code-only path and the consented cloud path.
 

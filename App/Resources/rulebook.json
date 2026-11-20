@@ -1,5 +1,5 @@
 {
-  "version": "KR-2026-11-20",
+  "version": "KR-2026-11-20b",
   "jurisdiction": "KR",
   "disclaimer": {
     "en": "Information from official Korean sources, checked on 20 November 2026. It is not legal advice. The bank and the police decide what happens to a request.",
@@ -159,6 +159,46 @@
       "quote": "금융감독원은 제9조제1항에 따라 채권이 소멸된 날부터 14일 이내에 피해환급자산을 지급받을 자 및 그 금액등을 결정하여",
       "verifiedOn": "2026-11-20",
       "status": "official"
+    },
+    {
+      "id": "decree-art3-1-form",
+      "title": "시행령 제3조제1항 (신청서류)",
+      "url": "https://www.law.go.kr/법령/전기통신금융사기피해방지및피해자산환급에관한특별법시행령",
+      "quote": "별지 제1호서식의 피해구제신청서에 피해자의 신분증 사본을 첨부하여 해당 금융회사등에 제출해야 한다.",
+      "verifiedOn": "2026-11-20",
+      "status": "official"
+    },
+    {
+      "id": "fss-lock-effect",
+      "title": "금융감독원 보이스피싱지킴이: 개인정보 노출사실 등록",
+      "url": "https://www.fss.or.kr/fss/main/contents.do?menuNo=200365",
+      "quote": "개인정보 노출사실을 등록하여 신규계좌 개설, 신용카드 발급 등 제한",
+      "verifiedOn": "2026-11-20",
+      "status": "official"
+    },
+    {
+      "id": "fss-own-freeze",
+      "title": "금융감독원 보이스피싱지킴이: 본인 계좌 지급정지",
+      "url": "https://www.fss.or.kr/fss/main/contents.do?menuNo=200365",
+      "quote": "본인 계좌 지급정지(일괄 또는 부분) 신청(다른 휴대전화 및 PC 사용을 권장)",
+      "verifiedOn": "2026-11-20",
+      "status": "official"
+    },
+    {
+      "id": "police-msafer",
+      "title": "경찰청 통합대응단: 명의도용 피해 예방법",
+      "url": "https://www.counterscam112.go.kr/bbs010/board/boardList.do",
+      "quote": "명의도용방지서비스 조회 및 신청(가입사실현황 조회 및 가입제한서비스 신청) - 엠세이퍼(www.msafer.or.kr)에서 신청(PC&모바일 가능, 인증서 필수)",
+      "verifiedOn": "2026-11-20",
+      "status": "official"
+    },
+    {
+      "id": "police-evidence",
+      "title": "경찰청 통합대응단: 악성설치파일 확인방법",
+      "url": "https://www.counterscam112.go.kr/bbs010/board/boardList.do",
+      "quote": "피싱범과의 통화기록, 문자내용, 카카오톡 대화내용 등을 캡쳐하여 보관 후 전체 초기화 진행",
+      "verifiedOn": "2026-11-20",
+      "status": "official"
     }
   ],
   "steps": [
@@ -183,7 +223,8 @@
       "deadline": null,
       "sourceIDs": [
         "fss-app",
-        "intercept"
+        "intercept",
+        "police-evidence"
       ],
       "links": null
     },
@@ -199,8 +240,6 @@
         ],
         "payments": [
           "bankTransfer",
-          "crypto",
-          "card",
           "unknown"
         ]
       },
@@ -209,8 +248,8 @@
         "ko": "지금 전화해서 지급정지를 요청하세요"
       },
       "body": {
-        "en": "Call the bank the money went to, or your own bank. Either one can take the request and must pass it on to the other. If you cannot get through, call the police on 112. A phone request is allowed when it is urgent. The bank freezes the account when it finds reason to suspect fraud.",
-        "ko": "돈을 받은 은행이나 내 은행에 전화하세요. 어느 쪽에 해도 되고, 받은 은행은 상대 은행에 지급정지를 요청해야 합니다. 연결이 안 되면 경찰 112에 전화하세요. 급할 때는 전화로 신청할 수 있습니다. 은행은 사기로 의심할 사정이 있으면 계좌를 정지합니다."
+        "en": "Call the bank the money went to, or your own bank. You may apply to either, and the bank that takes your request must ask the other bank for the freeze. If you cannot get through, call the police on 112. A phone request is allowed when it is urgent. The bank must freeze the account at once if it finds reason to suspect fraud.",
+        "ko": "돈을 받은 은행이나 내 은행에 전화하세요. 어느 쪽에 신청해도 되고, 신청을 받은 은행은 다른 은행에 지급정지를 요청해야 합니다. 연결이 안 되면 경찰 112에 전화하세요. 급할 때는 전화로 신청할 수 있습니다. 은행은 사기로 의심할 만한 사정이 있다고 인정되면 즉시 지급정지해야 합니다."
       },
       "calls": [
         {
@@ -252,8 +291,6 @@
         ],
         "payments": [
           "bankTransfer",
-          "crypto",
-          "card",
           "unknown"
         ]
       },
@@ -298,9 +335,15 @@
       "id": "cash-112",
       "order": 20,
       "when": {
+        "kinds": [
+          "impersonation",
+          "loan",
+          "messenger",
+          "unknown",
+          "investment"
+        ],
         "payments": [
-          "cashHandover",
-          "giftCard"
+          "cashHandover"
         ]
       },
       "title": {
@@ -308,8 +351,8 @@
         "ko": "지금 112에 전화하세요"
       },
       "body": {
-        "en": "When money was handed over in person, it is the police, not you, who ask the bank for the freeze. Call 112, say when and where you handed it over, and keep any messages and call records.",
-        "ko": "돈을 직접 건넨 경우에는 본인이 아니라 수사기관이 은행에 지급정지를 요청합니다. 112에 전화해 언제 어디서 건넸는지 말하고, 문자와 통화기록을 지우지 마세요."
+        "en": "Call 112 and say when and where you handed the money over. For money handed over in person, the law lets the police ask the bank to freeze the account the money ends up in. Keep the messages and call records.",
+        "ko": "112에 전화해 언제 어디서 돈을 건넸는지 말하세요. 직접 건넨 돈에 대해서는 수사기관이 은행에 그 돈이 들어간 계좌의 지급정지를 요청할 수 있습니다. 문자와 통화기록을 지우지 마세요."
       },
       "calls": [
         {
@@ -330,17 +373,53 @@
       "links": null
     },
     {
+      "id": "other-payment-112",
+      "order": 20,
+      "when": {
+        "kinds": [
+          "impersonation",
+          "loan",
+          "messenger",
+          "unknown",
+          "investment"
+        ],
+        "payments": [
+          "giftCard",
+          "crypto",
+          "card"
+        ]
+      },
+      "title": {
+        "en": "Call 112 now",
+        "ko": "지금 112에 전화하세요"
+      },
+      "body": {
+        "en": "The bank steps in this app are written for bank transfers. We found no official step-by-step for gift-card codes, crypto or card payments, so this app does not invent one. Call 112 now and say how you paid. Also contact the company you paid through.",
+        "ko": "이 앱의 은행 관련 순서는 계좌 이체를 기준으로 썼습니다. 상품권 번호, 가상자산, 카드 결제에 대한 공식 단계별 안내는 찾지 못했고, 그래서 지어내지 않았습니다. 지금 112에 전화해 어떻게 보냈는지 말하세요. 결제에 쓴 회사에도 연락하세요."
+      },
+      "calls": [
+        {
+          "target": "fixed",
+          "number": "112",
+          "label": {
+            "en": "Police (emergency)",
+            "ko": "경찰(긴급 신고)"
+          }
+        }
+      ],
+      "script": null,
+      "deadline": null,
+      "sourceIDs": [
+        "police-1394"
+      ],
+      "links": null
+    },
+    {
       "id": "goods-112",
       "order": 20,
       "when": {
         "kinds": [
           "goodsTrade"
-        ],
-        "payments": [
-          "bankTransfer",
-          "crypto",
-          "card",
-          "unknown"
         ]
       },
       "title": {
@@ -348,8 +427,8 @@
         "ko": "112나 경찰서에 신고하세요"
       },
       "body": {
-        "en": "The payment-freeze and refund law does not cover fraud dressed up as a sale of goods or services. Since 30 June 2026, though, reporting such a case to 112 or a police station can lead the bank to suspend the account for a time. This is not the refund procedure, and the official notice does not say which sales it covers, so ask when you report.",
-        "ko": "물건이나 서비스 거래로 꾸민 사기는 지급정지·환급 법의 대상이 아닙니다. 다만 2026년 6월 30일부터는 112나 경찰서에 신고하면 금융회사가 계좌를 임시로 거래정지할 수 있습니다. 환급 절차는 아니고, 어떤 거래까지 해당하는지는 공식 자료에 없으니 신고할 때 물어보세요."
+        "en": "The payment-freeze and refund law does not cover fraud dressed up as a sale of goods or services. Since 30 June, though, reporting such a case to 112 or a police station can lead the bank to suspend the account for a time. This is not the refund procedure, and the official notice does not say which sales it covers, so ask when you report.",
+        "ko": "물건이나 서비스 거래로 꾸민 사기는 지급정지·환급 법의 대상이 아닙니다. 다만 6월 30일부터는 112나 경찰서에 신고하면 금융회사가 계좌를 임시로 거래정지할 수 있습니다. 환급 절차는 아니고, 어떤 거래까지 해당하는지는 공식 자료에 없으니 신고할 때 물어보세요."
       },
       "calls": [
         {
@@ -377,13 +456,10 @@
           "impersonation",
           "loan",
           "messenger",
-          "unknown",
-          "investment"
+          "unknown"
         ],
         "payments": [
           "bankTransfer",
-          "crypto",
-          "card",
           "unknown"
         ]
       },
@@ -392,8 +468,8 @@
         "ko": "3영업일 안에 서면 신청서를 내세요"
       },
       "body": {
-        "en": "A phone request must be followed by the written application form with a copy of your ID, at the bank where you made the request. The bank may also ask for a confirmation from the police, and the financial regulator tells people to bring one, so report to the police and ask for it. If the papers are late, the bank gives notice with 14 more days; after that the request is treated as never made.",
-        "ko": "전화로 신청했으면 신청한 은행에 피해구제신청서와 신분증 사본을 내야 합니다. 은행은 경찰의 피해신고확인서 같은 자료를 요청할 수 있고, 금융감독원은 사건사고사실확인원을 함께 내라고 안내하니 경찰에 신고하고 받아 두세요. 늦으면 은행이 14일을 정해 다시 알리고, 그 안에도 내지 않으면 신청이 없었던 것으로 봅니다."
+        "en": "A phone request must be followed by the written application form with a copy of your ID, handed in to that bank within 3 business days. The bank may also ask for a confirmation from the police, and the financial regulator tells people to bring one, so report to the police and ask for it. If the papers are late and the bank then gives notice setting 14 days, missing that too means the request is treated as never made.",
+        "ko": "전화로 신청했으면 3영업일 안에 그 은행에 피해구제신청서와 신분증 사본을 내야 합니다. 은행은 경찰의 피해신고확인서 같은 자료를 요청할 수 있고, 금융감독원은 사건사고사실확인원을 함께 내라고 안내하니 경찰에 신고하고 받아 두세요. 늦었을 때 은행이 14일을 정해 다시 알렸는데 그 안에도 내지 않으면 신청이 없었던 것으로 봅니다."
       },
       "calls": null,
       "script": null,
@@ -406,6 +482,7 @@
       },
       "sourceIDs": [
         "decree-art3-2",
+        "decree-art3-1-form",
         "decree-art3-3",
         "decree-art3-4",
         "fss-written"
@@ -425,15 +502,17 @@
         "ko": "내 명의와 계좌를 잠그세요"
       },
       "body": {
-        "en": "Because you gave out ID, card or password details: register the exposure with the financial regulator so new accounts and cards in your name are restricted, freeze your own accounts if needed, and check for phone lines opened in your name. Use a phone or computer other than the one the scammers touched.",
-        "ko": "신분증·카드·비밀번호 정보를 알려 줬으므로, 금융감독원에 개인정보 노출 사실을 등록해 내 이름으로 새 계좌나 카드가 만들어지지 않게 하고, 필요하면 내 계좌를 지급정지하고, 내 이름으로 개통된 전화가 있는지 확인하세요. 사기범이 손댄 기기가 아닌 다른 폰이나 PC를 쓰세요."
+        "en": "Because you gave out ID, card or password details: register the exposure with the financial regulator, which restricts new accounts and cards in your name; freeze your own accounts if you need to; and check or block phone lines opened in your name. The regulator recommends doing this from another phone or computer.",
+        "ko": "신분증·카드·비밀번호 정보를 알려 줬으므로, 금융감독원에 개인정보 노출 사실을 등록해 신규 계좌 개설과 신용카드 발급 등을 제한하고, 필요하면 본인 계좌를 지급정지하고, 내 이름으로 개통된 전화가 있는지 조회하거나 가입을 제한하세요. 금융감독원은 다른 휴대전화나 PC로 하기를 권합니다."
       },
       "calls": null,
       "script": null,
       "deadline": null,
       "sourceIDs": [
         "fss-lock",
-        "safeblock"
+        "fss-lock-effect",
+        "fss-own-freeze",
+        "police-msafer"
       ],
       "links": [
         {
@@ -496,13 +575,10 @@
           "impersonation",
           "loan",
           "messenger",
-          "unknown",
-          "investment"
+          "unknown"
         ],
         "payments": [
           "bankTransfer",
-          "crypto",
-          "card",
           "unknown"
         ]
       },
@@ -511,8 +587,8 @@
         "ko": "지급정지 뒤에는"
       },
       "body": {
-        "en": "The regulator posts a public notice for 2 months. If the account holder's objection does not succeed, their claim to the money ends, and within 14 days after that the regulator decides who is paid back. You can get back at most what was still in the account, which is why the first call matters.",
-        "ko": "금융감독원이 2개월 동안 공고합니다. 계좌 명의인의 이의가 받아들여지지 않으면 그 사람의 채권이 소멸하고, 그날부터 14일 안에 금융감독원이 환급받을 사람과 금액을 정합니다. 돌려받을 수 있는 돈은 계좌에 남아 있던 금액까지이므로 첫 전화가 중요합니다."
+        "en": "The regulator posts a public notice. Two months after the first notice the account holder's claim to the money ends, and within 14 days of that the regulator decides who is paid back and how much.",
+        "ko": "금융감독원이 공고를 합니다. 최초 공고일부터 2개월이 지나면 계좌 명의인의 채권이 소멸하고, 그날부터 14일 안에 금융감독원이 환급받을 사람과 금액을 정합니다."
       },
       "calls": null,
       "script": null,

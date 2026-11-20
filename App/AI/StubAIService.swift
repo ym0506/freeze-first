@@ -36,8 +36,12 @@
         }
       }
       d.amountQuote = Parsers.money(in: text).first?.text ?? ""
-      d.whenQuote = Parsers.minutesAgo(in: text)?.text ?? ""
-      d.paymentMethod = "bankTransfer"
+      d.whenQuote = Parsers.onlyTime(in: text)?.text ?? ""
+      let pay = firstMatch(text, ["보냈어요", "보내고", "I sent", "I paid"])
+      if !pay.isEmpty {
+        d.paymentMethod = "bankTransfer"
+        d.paymentQuote = pay
+      }
       d.senderBankQuote = firstMatch(text, ["신한은행 제 계좌", "my Shinhan account", "신한은행"])
       d.receiverBankQuote = firstMatch(text, ["국민은행", "Kookmin", "카카오뱅크", "농협"])
       let app = firstMatch(text, ["앱도 깔았", "앱을 깔", "installed the app", "installed an app"])
@@ -71,13 +75,16 @@
       return ModelText(text: lead + step, engine: onDeviceStatus == .available ? .onDevice : .cloud)
     }
 
-    func draftStatement(input: String, allowCloud: Bool) async throws -> ModelText {
+    func draftStatementOnDevice(input: String) async throws -> String {
+      guard onDeviceStatus == .available else { throw AIError.onDeviceUnavailable(onDeviceStatus) }
       await pause()
-      let body = input.components(separatedBy: "\n").last ?? ""
-      return ModelText(
-        text: "[시험용 대역] 저는 다음과 같은 피해를 입었습니다. " + body,
-        engine: allowCloud ? .cloud : .onDevice
-      )
+      return "[시험용 대역] 저는 다음과 같은 피해를 입었습니다. " + (input.components(separatedBy: "\n").last ?? "")
+    }
+
+    func draftStatementInCloud(maskedInput: String) async throws -> String {
+      guard Masker.isClean(maskedInput) else { throw AIError.notMasked }
+      await pause()
+      return "[시험용 대역] 저는 다음과 같은 피해를 입었습니다. " + (maskedInput.components(separatedBy: "\n").last ?? "")
     }
 
     func askFreely(_: String, engine _: Engine) async throws -> String { "stub" }

@@ -26,7 +26,9 @@ public enum Prompts {
   senderBankQuote: the words naming the bank the person sent the money FROM (their own bank).
   receiverBankQuote: the words naming the bank the money was sent TO.
   whenQuote: the words saying when it was sent, such as "10 minutes ago".
-  paymentMethod is one of bankTransfer, cashHandover, giftCard, crypto, card, unknown.
+  paymentMethod is one of bankTransfer, cashHandover, giftCard, crypto, card, unknown. \
+  paymentQuote: the words that show how the money was sent, such as "transferred" or \
+  "handed the cash to".
   maliciousApp is yes if the person installed an app or opened a link or file the other \
   side sent, no if the account says they did not, otherwise unknown. \
   maliciousAppQuote: the words that show it.

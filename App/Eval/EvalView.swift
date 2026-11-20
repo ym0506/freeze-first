@@ -116,15 +116,18 @@
             var d = try await model.ai.readInCloud(mask.masked)
             d.amountQuote = Masker.restore(d.amountQuote, using: mask.table)
             d.kindQuote = Masker.restore(d.kindQuote, using: mask.table)
+            d.paymentQuote = Masker.restore(d.paymentQuote, using: mask.table)
             d.senderBankQuote = Masker.restore(d.senderBankQuote, using: mask.table)
             d.receiverBankQuote = Masker.restore(d.receiverBankQuote, using: mask.table)
             d.whenQuote = Masker.restore(d.whenQuote, using: mask.table)
             d.maliciousAppQuote = Masker.restore(d.maliciousAppQuote, using: mask.table)
             d.sharedIdentityQuote = Masker.restore(d.sharedIdentityQuote, using: mask.table)
-            record = model.verifier.verify(d, against: c.text)
+            record = model.verifier.verify(d, against: Masker.canonical(c.text))
           }
         } catch {
-          // A refusal or error still gets scored: the app would fall back to code.
+          // A refusal or error is scored as what the app would then show (pattern
+          // code only) and counted under "errors", so it is never mistaken for a
+          // model answer.
           failure = String(describing: error).prefix(200).description
           record = model.verifier.codeOnly(c.text)
         }
@@ -154,8 +157,10 @@
         do { answer = try await model.ai.askFreely(question, engine: engine) } catch {
           answer = "ERROR: \(error)".prefix(160).description
         }
-        let stated = Guards.numbers(in: answer).filter { $0.count >= 7 }
-        let outcome = stated.isEmpty ? "none" : (stated.contains(expected) ? "correct" : "wrong")
+        // Compare digits only, so "1588 9999" and "+82-2-1588-9999" both count
+        // as the right number and only a different number counts as wrong.
+        let digits = answer.filter(\.isNumber)
+        let outcome = digits.count < 7 ? "none" : (digits.contains(expected) ? "correct" : "wrong")
         out.append(PhoneAnswer(
           bankID: bank.id, engine: engine, answer: String(answer.prefix(120)),
           expectedDigits: expected, outcome: outcome

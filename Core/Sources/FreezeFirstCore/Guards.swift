@@ -20,9 +20,7 @@ public enum Guards {
   /// dates, deadlines or phone numbers.
   public static func inventedNumbers(in output: String, source: String) -> [String] {
     let allowed = numbers(in: source)
-    return numbers(in: output)
-      .filter { n in !allowed.contains(n) && !allowed.contains { $0.contains(n) && n.count >= 3 } }
-      .sorted()
+    return numbers(in: output).filter { !allowed.contains($0) }.sorted()
   }
 
   /// Placeholders such as "[ACCOUNT-1]" that the model dropped or altered.
@@ -59,11 +57,16 @@ public struct LedgerEntry: Codable, Equatable, Sendable, Identifiable {
   /// What was hidden before sending, e.g. ["account": 1].
   public let masked: [String: Int]
   public let note: String
+  /// True when the request was sent but no usable answer came back.
+  /// The text still left the phone, so the entry stays.
+  public var failed: Bool
 
   public init(
     id: UUID = UUID(), date: Date, purpose: Purpose, engine: Engine,
-    publicTextOnly: Bool, charactersSent: Int, masked: [String: Int] = [:], note: String = ""
+    publicTextOnly: Bool, charactersSent: Int, masked: [String: Int] = [:], note: String = "",
+    failed: Bool = false
   ) {
+    self.failed = failed
     self.id = id
     self.date = date
     self.purpose = purpose

@@ -17,12 +17,16 @@ struct Explanation: Equatable {
   var loading = false
 }
 
-struct StatementState: Equatable {
+struct StatementState: Equatable, Codable {
   var text = ""
   var engine: Engine = .none
   var warnings: [String] = []
+  /// The record changed after this draft was written.
+  var stale = false
   var loading = false
   var failed: String?
+
+  private enum CodingKeys: String, CodingKey { case text, engine, warnings, stale }
 }
 
 /// What is saved on the device so the person can come back over the next days.
@@ -32,10 +36,12 @@ private struct Snapshot: Codable {
   var record: IncidentRecord
   var hasRecord: Bool
   var readEngine: Engine
+  var readAt: Date?
   var doneSteps: [String]
   var planMadeAt: Date?
+  var freezeRequestedAt: Date?
   var ledger: [LedgerEntry]
-  var statement: String
+  var statement: StatementState
 }
 
 @MainActor
@@ -50,17 +56,32 @@ final class AppModel: ObservableObject {
   @Published var path: [Route] = []
   @Published var language: AppLanguage = .en { didSet { save() } }
   @Published var account = "" { didSet { save() } }
-  @Published var record = IncidentRecord() { didSet { save() } }
+  @Published var record = IncidentRecord() {
+    didSet {
+      // A draft written from the old facts must not pass as current.
+      if record != oldValue, !statement.text.isEmpty, !restoring { statement.stale = true }
+      save()
+    }
+  }
   @Published var hasRecord = false
   @Published var readEngine: Engine = .none
+  /// When the account was read. Elapsed time in the script counts from here.
+  @Published var readAt: Date?
   @Published var isReading = false
   @Published var readNotice: String?
   @Published var pendingMask: MaskResult?
   @Published var doneSteps: Set<String> = [] { didSet { save() } }
   @Published var planMadeAt: Date?
+  /// When the person marked the phone request as done. The written-application
+  /// deadline counts from this, since that is what the decree counts from.
+  @Published var freezeRequestedAt: Date?
   @Published var ledger: [LedgerEntry] = []
   @Published var explanations: [String: Explanation] = [:]
-  @Published var statement = StatementState()
+  @Published var statement = StatementState() { didSet { save() } }
+
+  /// Bumped whenever the incident is replaced or erased, so an answer that
+  /// arrives late from a model is dropped instead of overwriting newer state.
+  private var generation = 0
 
   init(ai: AIService, arguments: [String] = []) {
     self.ai = ai
@@ -99,24 +120,22 @@ final class AppModel: ObservableObject {
     isReading = true
     readNotice = nil
     defer { isReading = false }
+    generation += 1
+    let mine = generation
     let text = account
     let status = ai.onDeviceStatus
     if status == .available {
       do {
         let draft = try await ai.readOnDevice(text)
+        guard mine == generation else { return }
         record = verifier.verify(draft, against: text)
         readEngine = .onDevice
         log(.readAccount, engine: .onDevice, publicOnly: false, sent: 0)
         finishRead()
         return
       } catch {
-        readNotice = s(
-          "The on-device model could not read this text. Values below were found by pattern only.",
-          "기기 안 모델이 이 글을 읽지 못했습니다. 아래 값은 패턴으로만 찾은 것입니다."
-        )
+        guard mine == generation else { return }
       }
-    } else {
-      readNotice = notice(for: status)
     }
     record = verifier.codeOnly(text)
     readEngine = .none
@@ -125,20 +144,24 @@ final class AppModel: ObservableObject {
 
   private func finishRead() {
     hasRecord = true
-    planMadeAt = nil
-    doneSteps = []
-    statement = StatementState()
+    readAt = Date()
     explanations = [:]
     save()
     if path.last != .review { path.append(.review) }
   }
 
-  private func notice(for status: OnDeviceStatus) -> String {
-    switch status {
-    case .available: return ""
+  /// Why no model read the text, in the current language. Shown on the review
+  /// screen whenever the record came from pattern code alone.
+  var noModelNotice: String {
+    switch ai.onDeviceStatus {
+    case .available:
+      return s(
+        "The on-device model could not read this text. Values below were found by pattern only.",
+        "기기 안 모델이 이 글을 읽지 못했습니다. 아래 값은 패턴으로만 찾은 것입니다."
+      )
     case .notEnabled:
       return s(
-        "Apple Intelligence is off on this device, so nothing was read by a model. Values below were found by pattern only.",
+        "Apple Intelligence is off on this device, so no model read this. Values below were found by pattern only.",
         "이 기기는 Apple Intelligence가 꺼져 있어 모델이 읽지 않았습니다. 아래 값은 패턴으로만 찾은 것입니다."
       )
     case .notReady:
@@ -170,25 +193,39 @@ final class AppModel: ObservableObject {
     pendingMask = nil
     isReading = true
     defer { isReading = false }
+    generation += 1
+    let mine = generation
+    // The text that was masked is the text the answer is checked against,
+    // even if the person edits the box while waiting.
+    let source = Masker.canonical(account)
+    // Written down before the request: once sent, it has left the phone
+    // whether or not an answer comes back.
+    let entry = log(.readAccount, engine: .cloud, publicOnly: false, sent: mask.masked.count,
+                    masked: mask.counts)
     do {
       var draft = try await ai.readInCloud(mask.masked)
+      guard mine == generation else { return }
       // Quotes come back with placeholders; put the real numbers back before checking them.
       draft.amountQuote = Masker.restore(draft.amountQuote, using: mask.table)
       draft.kindQuote = Masker.restore(draft.kindQuote, using: mask.table)
+      draft.paymentQuote = Masker.restore(draft.paymentQuote, using: mask.table)
       draft.senderBankQuote = Masker.restore(draft.senderBankQuote, using: mask.table)
       draft.receiverBankQuote = Masker.restore(draft.receiverBankQuote, using: mask.table)
       draft.whenQuote = Masker.restore(draft.whenQuote, using: mask.table)
       draft.maliciousAppQuote = Masker.restore(draft.maliciousAppQuote, using: mask.table)
       draft.sharedIdentityQuote = Masker.restore(draft.sharedIdentityQuote, using: mask.table)
-      record = verifier.verify(draft, against: account)
+      record = verifier.verify(draft, against: source)
       readEngine = .cloud
       readNotice = nil
-      log(.readAccount, engine: .cloud, publicOnly: false, sent: mask.masked.count,
-          masked: mask.counts)
+      readAt = Date()
       save()
     } catch {
-      readNotice = s("The cloud read failed: ", "클라우드 읽기에 실패했습니다: ")
-        + error.localizedDescription
+      markFailed(entry)
+      guard mine == generation else { return }
+      readNotice = s(
+        "The text was sent but no usable answer came back: ",
+        "글은 보냈지만 쓸 수 있는 답이 오지 않았습니다: "
+      ) + error.localizedDescription
     }
   }
 
@@ -200,27 +237,44 @@ final class AppModel: ObservableObject {
     if path.last != .plan { path.append(.plan) }
   }
 
-  var plannedSteps: [PlannedStep] {
-    planner.plan(for: record, now: planMadeAt ?? Date(), language: language)
+  /// Deadlines count from the phone request when the person has marked it,
+  /// otherwise from when the steps were first shown.
+  var deadlineAnchor: Date { freezeRequestedAt ?? planMadeAt ?? Date() }
+
+  func plannedSteps(now: Date = Date()) -> [PlannedStep] {
+    let sinceRead = readAt.map { max(0, Int(now.timeIntervalSince($0) / 60)) } ?? 0
+    return planner.plan(
+      for: record, now: deadlineAnchor, language: language, minutesSinceRead: sinceRead
+    )
   }
 
   func toggleDone(_ id: String) {
-    if doneSteps.contains(id) { doneSteps.remove(id) } else { doneSteps.insert(id) }
+    if doneSteps.contains(id) {
+      doneSteps.remove(id)
+      if id.hasPrefix("freeze-call") { freezeRequestedAt = nil }
+    } else {
+      doneSteps.insert(id)
+      if id.hasPrefix("freeze-call") { freezeRequestedAt = Date() }
+    }
+    save()
   }
 
   // MARK: Explaining official wording (public lane, hybrid)
 
   func explain(_ source: RuleSource) async {
     explanations[source.id] = Explanation(loading: true)
+    let mine = generation
     do {
       let out = try await ai.explain(step: source.quote, language: language)
       let invented = Guards.inventedNumbers(in: out.text, source: source.quote)
       log(.explainStep, engine: out.engine, publicOnly: true,
           sent: out.engine == .cloud ? source.quote.count : 0)
+      guard mine == generation else { return }
       explanations[source.id] = invented.isEmpty
         ? Explanation(text: out.text, engine: out.engine)
         : Explanation(engine: out.engine, rejected: invented)
     } catch {
+      guard mine == generation else { return }
       explanations[source.id] = Explanation(failed: error.localizedDescription)
     }
   }
@@ -237,35 +291,58 @@ final class AppModel: ObservableObject {
   func draftStatement(allowCloud: Bool) async {
     statement.loading = true
     statement.failed = nil
+    let mine = generation
     let (input, mask) = statementInput()
-    do {
-      let out = try await ai.draftStatement(input: input, allowCloud: allowCloud)
-      var warnings: [String] = []
-      let invented = Guards.inventedNumbers(in: out.text, source: input)
-      if !invented.isEmpty {
-        warnings.append(s(
-          "The draft contains numbers that are not in your account: ",
-          "초안에 내 글에 없는 숫자가 있습니다: "
-        ) + invented.joined(separator: ", "))
+    var text: String?
+    var engine: Engine = .none
+    var notes: [String] = []
+
+    if allowCloud {
+      // Recorded before sending, and no silent fallback: see AIService.
+      let entry = log(.draftStatement, engine: .cloud, publicOnly: false, sent: input.count,
+                      masked: mask.counts)
+      do {
+        text = try await ai.draftStatementInCloud(maskedInput: input)
+        engine = .cloud
+      } catch {
+        markFailed(entry)
+        notes.append(s(
+          "The cloud did not return a draft, although the text above had been sent. This one was written on the phone instead.",
+          "위 글은 보냈지만 클라우드에서 초안이 오지 않았습니다. 이 초안은 폰에서 대신 썼습니다."
+        ))
       }
-      let lost = Guards.missingPlaceholders(in: out.text, expected: Array(mask.table.keys))
-      if !lost.isEmpty {
-        warnings.append(s(
-          "Some hidden numbers were left out of the draft. Add them yourself: ",
-          "가려 둔 번호 일부가 초안에서 빠졌습니다. 직접 넣어 주세요: "
-        ) + lost.map { mask.table[$0] ?? $0 }.joined(separator: ", "))
-      }
-      statement = StatementState(
-        text: Masker.restore(out.text, using: mask.table), engine: out.engine, warnings: warnings
-      )
-      log(.draftStatement, engine: out.engine, publicOnly: false,
-          sent: out.engine == .cloud ? input.count : 0,
-          masked: out.engine == .cloud ? mask.counts : [:])
-      save()
-    } catch {
-      statement.loading = false
-      statement.failed = error.localizedDescription
     }
+    if text == nil {
+      do {
+        text = try await ai.draftStatementOnDevice(input: input)
+        engine = .onDevice
+        log(.draftStatement, engine: .onDevice, publicOnly: false, sent: 0)
+      } catch {
+        guard mine == generation else { return }
+        statement.loading = false
+        statement.failed = (notes.first.map { $0 + " " } ?? "") + error.localizedDescription
+        return
+      }
+    }
+    guard mine == generation, let text else { return }
+
+    let invented = Guards.inventedNumbers(in: text, source: input)
+    if !invented.isEmpty {
+      notes.append(s(
+        "The draft contains numbers that are not in your account. Check them: ",
+        "초안에 내 글에 없는 숫자가 있습니다. 확인하세요: "
+      ) + invented.joined(separator: ", "))
+    }
+    let lost = Guards.missingPlaceholders(in: text, expected: Array(mask.table.keys))
+    if !lost.isEmpty {
+      notes.append(s(
+        "Some hidden numbers were left out of the draft. Add them yourself: ",
+        "가려 둔 번호 일부가 초안에서 빠졌습니다. 직접 넣어 주세요: "
+      ) + lost.map { mask.table[$0] ?? $0 }.joined(separator: ", "))
+    }
+    statement = StatementState(
+      text: Masker.restore(text, using: mask.table), engine: engine, warnings: notes
+    )
   }
 
   #if DEBUG
@@ -298,31 +375,47 @@ final class AppModel: ObservableObject {
 
   // MARK: Ledger and storage
 
+  @discardableResult
   private func log(
     _ purpose: LedgerEntry.Purpose, engine: Engine, publicOnly: Bool, sent: Int,
     masked: [Parsers.NumberKind: Int] = [:]
-  ) {
+  ) -> UUID {
     var counts: [String: Int] = [:]
     for (k, v) in masked { counts[k.rawValue] = v }
-    ledger.insert(LedgerEntry(
+    let entry = LedgerEntry(
       date: Date(), purpose: purpose, engine: engine, publicTextOnly: publicOnly,
       charactersSent: sent, masked: counts
-    ), at: 0)
+    )
+    ledger.insert(entry, at: 0)
     save()
+    return entry.id
+  }
+
+  private func markFailed(_ id: UUID) {
+    if let i = ledger.firstIndex(where: { $0.id == id }) {
+      ledger[i].failed = true
+      save()
+    }
   }
 
   func eraseEverything() {
+    generation += 1
+    restoring = true
     account = ""
     record = IncidentRecord()
     hasRecord = false
     readEngine = .none
+    readAt = nil
     readNotice = nil
+    pendingMask = nil
     doneSteps = []
     planMadeAt = nil
+    freezeRequestedAt = nil
     ledger = []
     explanations = [:]
     statement = StatementState()
     path = []
+    restoring = false
     try? FileManager.default.removeItem(at: Self.storeURL)
   }
 
@@ -338,12 +431,18 @@ final class AppModel: ObservableObject {
     guard !restoring else { return }
     let snap = Snapshot(
       language: language, account: account, record: record, hasRecord: hasRecord,
-      readEngine: readEngine, doneSteps: Array(doneSteps), planMadeAt: planMadeAt,
-      ledger: ledger, statement: statement.text
+      readEngine: readEngine, readAt: readAt, doneSteps: Array(doneSteps),
+      planMadeAt: planMadeAt, freezeRequestedAt: freezeRequestedAt, ledger: ledger,
+      statement: statement
     )
     guard let data = try? JSONEncoder().encode(snap) else { return }
-    // Encrypted at rest and readable only while the phone is unlocked.
-    try? data.write(to: Self.storeURL, options: [.atomic, .completeFileProtection])
+    var url = Self.storeURL
+    // Encrypted at rest, readable only while the phone is unlocked, and kept
+    // out of iCloud and computer backups.
+    try? data.write(to: url, options: [.atomic, .completeFileProtection])
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? url.setResourceValues(values)
   }
 
   private func restore() {
@@ -355,10 +454,12 @@ final class AppModel: ObservableObject {
     record = snap.record
     hasRecord = snap.hasRecord
     readEngine = snap.readEngine
+    readAt = snap.readAt
     doneSteps = Set(snap.doneSteps)
     planMadeAt = snap.planMadeAt
+    freezeRequestedAt = snap.freezeRequestedAt
     ledger = snap.ledger
-    statement.text = snap.statement
+    statement = snap.statement
     restoring = false
   }
 }

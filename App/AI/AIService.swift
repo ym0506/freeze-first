@@ -27,7 +27,11 @@ struct ModelText {
 ///   text and agreed, never by automatic fallback.
 /// - Public lane: text that holds no personal data (an official step to be
 ///   put in plain words). Here automatic on-device → cloud fallback is safe,
-///   so it uses Firebase AI Logic's hybrid model directly.
+///   so it uses Firebase AI Logic's `HybridModel` directly.
+///
+/// `HybridModel` is deliberately not used in the private lane. Its fallback is
+/// silent, and after a failed cloud attempt the app could not say truthfully
+/// whether the text had left the phone.
 protocol AIService {
   var onDeviceStatus: OnDeviceStatus { get }
   var cloudConfigured: Bool { get }
@@ -41,9 +45,12 @@ protocol AIService {
   /// Public lane. Hybrid: on-device first, cloud if the device cannot.
   func explain(step: String, language: AppLanguage) async throws -> ModelText
 
-  /// Private lane. On the device unless `allowCloud`, in which case the cloud
-  /// is tried first (it writes better formal Korean) and the device is the fallback.
-  func draftStatement(input: String, allowCloud: Bool) async throws -> ModelText
+  /// Private lane, on the device.
+  func draftStatementOnDevice(input: String) async throws -> String
+  /// Private lane, cloud, after consent. `maskedInput` must already be masked.
+  /// There is no automatic fallback here: the caller records the attempt first
+  /// and decides what to do if it fails.
+  func draftStatementInCloud(maskedInput: String) async throws -> String
 
   /// Used only by the evaluation screen: ask a model to state a phone number
   /// from memory, to measure how often that goes wrong.
@@ -76,7 +83,11 @@ struct UnconfiguredAIService: AIService {
     throw AIError.notConfigured
   }
 
-  func draftStatement(input _: String, allowCloud _: Bool) async throws -> ModelText {
+  func draftStatementOnDevice(input _: String) async throws -> String {
+    throw AIError.notConfigured
+  }
+
+  func draftStatementInCloud(maskedInput _: String) async throws -> String {
     throw AIError.notConfigured
   }
 

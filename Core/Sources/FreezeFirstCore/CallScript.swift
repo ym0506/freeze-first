@@ -10,7 +10,11 @@ public struct CallScript: Equatable, Sendable {
   /// Facts the script could not include because the record lacks them.
   public let gaps: [String]
 
-  public static func freezeRequest(record: IncidentRecord, banks: BankDirectory) -> CallScript {
+  /// - Parameter minutesSinceRead: time that has passed since the record was
+  ///   made, so the script does not keep saying "10 minutes ago" a day later.
+  public static func freezeRequest(
+    record: IncidentRecord, banks: BankDirectory, minutesSinceRead: Int = 0
+  ) -> CallScript {
     var gaps: [String] = []
     let sender = banks.bank(id: record.senderBankID.value)
     let receiver = banks.bank(id: record.receiverBankID.value)
@@ -18,7 +22,7 @@ public struct CallScript: Equatable, Sendable {
     let whenKo: String
     let whenEn: String
     if let m = record.minutesSinceTransfer.value {
-      (whenKo, whenEn) = Format.elapsed(minutes: m)
+      (whenKo, whenEn) = Format.elapsed(minutes: m + max(0, minutesSinceRead))
     } else {
       (whenKo, whenEn) = ("조금 전에", "A short while ago")
     }
@@ -59,14 +63,21 @@ public struct CallScript: Equatable, Sendable {
       toEn = "the other party's account"
     }
 
-    let korean = """
-    전기통신금융사기 피해 신고입니다. \(whenKo) \(fromKo)\(toKo) \(amountKo)을 보냈습니다. \
-    그 계좌의 지급정지를 요청합니다.
-    """
-    let english = """
-    I am reporting telecommunications financial fraud. \(whenEn) I sent \(amountEn) from \
-    \(fromEn) to \(toEn). I am asking for a payment freeze on that account.
-    """
+    // For a fake investment the law's coverage is not settled in one official
+    // sentence, so the script asks rather than asserts.
+    let investment = record.kind.value == .investment
+    let openKo = investment ? "투자 사기 피해 신고입니다." : "전기통신금융사기 피해 신고입니다."
+    let openEn = investment
+      ? "I am reporting an investment fraud."
+      : "I am reporting telecommunications financial fraud."
+    let askKo = investment
+      ? "그 계좌를 지급정지할 수 있는지 확인해 주시고, 가능하면 정지해 주십시오."
+      : "그 계좌의 지급정지를 요청합니다."
+    let askEn = investment
+      ? "Please check whether that account can be frozen and, if so, freeze it."
+      : "I am asking for a payment freeze on that account."
+    let korean = "\(openKo) \(whenKo) \(fromKo)\(toKo) \(amountKo)을 보냈습니다. \(askKo)"
+    let english = "\(openEn) \(whenEn) I sent \(amountEn) from \(fromEn) to \(toEn). \(askEn)"
     return CallScript(korean: korean, english: english, gaps: gaps)
   }
 }

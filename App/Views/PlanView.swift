@@ -7,12 +7,12 @@ struct PlanView: View {
   @EnvironmentObject var model: AppModel
 
   var body: some View {
-    let steps = model.plannedSteps
+    let steps = model.plannedSteps()
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        if let minutes = model.record.minutesSinceTransfer.value, let made = model.planMadeAt {
+        if let minutes = model.record.minutesSinceTransfer.value, let read = model.readAt {
           TimelineView(.periodic(from: .now, by: 30)) { context in
-            let elapsed = minutes + Int(context.date.timeIntervalSince(made) / 60)
+            let elapsed = minutes + max(0, Int(context.date.timeIntervalSince(read) / 60))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
               Text("\(elapsed)")
                 .font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit())
@@ -75,7 +75,15 @@ struct StepCard: View {
         }
       }
 
-      ForEach(step.calls, id: \.number) { call in
+      if !step.calls.isEmpty, model.record.maliciousApp.value == .yes {
+        Label(model.s(
+          "If this is the phone their app was installed on, do not call from it. Use another phone.",
+          "이 폰이 상대의 앱을 깐 폰이라면 여기서 전화하지 마세요. 다른 폰을 쓰세요."
+        ), systemImage: "exclamationmark.triangle.fill")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Theme.urgent)
+      }
+      ForEach(Array(step.calls.enumerated()), id: \.offset) { _, call in
         if let url = URL(string: "tel:" + call.number.filter { $0.isNumber }) {
           Link(destination: url) {
             HStack {
@@ -108,16 +116,22 @@ struct StepCard: View {
       if let script = step.script { ScriptBlock(script: script) }
 
       if let deadline = step.deadline, let label = step.deadlineLabel {
-        Label {
-          Text(label + " " + deadline.formatted(
-            .dateTime.year().month().day().weekday(.wide)
-              .locale(Locale(identifier: model.language == .ko ? "ko_KR" : "en_US"))
-          ))
-          .font(.subheadline.weight(.semibold))
-        } icon: {
-          Image(systemName: "calendar.badge.clock")
+        VStack(alignment: .leading, spacing: 4) {
+          Label {
+            Text(label + " " + Self.seoulDay(deadline, language: model.language))
+              .font(.subheadline.weight(.semibold))
+          } icon: {
+            Image(systemName: "calendar.badge.clock")
+          }
+          .foregroundStyle(Theme.urgent)
+          Text(model.freezeRequestedAt != nil
+            ? model.s("Counted from when you marked the phone request as done, in Korean time.",
+                      "전화 신청을 완료로 표시한 때부터, 한국 시간으로 셌습니다.")
+            : model.s("Counted from today because the phone request is not marked as done yet. Mark it when you have called, and confirm the date with the bank.",
+                      "전화 신청이 아직 완료로 표시되지 않아 오늘부터 셌습니다. 전화한 뒤 완료로 표시하고, 날짜는 은행에 확인하세요."))
+            .font(.footnote)
+            .foregroundStyle(Theme.soft)
         }
-        .foregroundStyle(Theme.urgent)
       }
 
       ForEach(step.links, id: \.url) { link in
@@ -154,6 +168,17 @@ struct StepCard: View {
       }
     }
     .accessibilityIdentifier("step-\(step.id)")
+  }
+}
+
+extension StepCard {
+  /// Deadlines are Korean dates, whatever time zone the phone is in.
+  static func seoulDay(_ date: Date, language: AppLanguage) -> String {
+    let f = DateFormatter()
+    f.timeZone = TimeZone(identifier: "Asia/Seoul")
+    f.locale = Locale(identifier: language == .ko ? "ko_KR" : "en_US")
+    f.dateFormat = language == .ko ? "yyyy년 M월 d일 EEEE" : "EEEE, d MMMM yyyy"
+    return f.string(from: date)
   }
 }
 

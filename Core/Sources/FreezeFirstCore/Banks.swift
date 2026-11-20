@@ -78,7 +78,8 @@ public struct BankDirectory: Codable, Equatable, Sendable {
         let r = haystack.range(of: alias, options: [], range: search)
         if r.location == NSNotFound { break }
         let isASCII = alias.unicodeScalars.allSatisfy(\.isASCII)
-        let clean = !isASCII || Self.isWordBounded(haystack, r)
+        let clean = (!isASCII || Self.isWordBounded(haystack, r))
+          && Self.fitsContext(haystack, r, alias: alias)
         if clean && !taken.contains(where: { NSIntersectionRange($0, r).length > 0 }) {
           taken.append(r)
           found.append(Mention(bankID: id, alias: alias, location: r.location))
@@ -90,6 +91,34 @@ public struct BankDirectory: Codable, Equatable, Sendable {
     return found.sorted { $0.location < $1.location }
   }
 
+  /// Short names that are also ordinary words: "하나" is "one", "국민" is "citizens",
+  /// "신한" sits inside "자신한테". They count only next to a bank-like word.
+  static let ambiguous: Set<String> = ["하나", "국민", "신한", "우체국", "hana", "post office", "kb", "nh", "ibk"]
+  /// What must not follow any alias: these name a different company or thing.
+  private static let wrongFollowers = [
+    "카드", "증권", "투자", "보험", "연금", "건강", "택배", "캐피탈", "생명", "저축", "페이",
+    " card", " securities", " insurance",
+  ]
+  private static let bankFollowers = [
+    "은행", "뱅크", "계좌", "통장", "으로", "로 ", "에서", "에 ", "쪽", " bank", " account",
+  ]
+
+  private static func fitsContext(_ s: NSString, _ r: NSRange, alias: String) -> Bool {
+    let afterStart = r.location + r.length
+    let after = s.substring(with: NSRange(
+      location: afterStart, length: min(10, s.length - afterStart)
+    ))
+    if wrongFollowers.contains(where: { after.hasPrefix($0) }) { return false }
+    guard ambiguous.contains(alias) else { return true }
+    // An ambiguous Hangul name must not be the tail of a longer word ("자신한테").
+    if r.location > 0, !alias.unicodeScalars.allSatisfy(\.isASCII) {
+      let prev = s.character(at: r.location - 1)
+      if prev >= 0xAC00 && prev <= 0xD7A3 { return false }
+    }
+    let trimmed = after.hasPrefix(" ") ? String(after.dropFirst()) : after
+    return bankFollowers.contains { after.hasPrefix($0) || trimmed.hasPrefix($0.trimmingCharacters(in: .whitespaces)) }
+  }
+
   /// Latin aliases such as "nh" or "sc" must stand alone, not sit inside a word.
   private static func isWordBounded(_ s: NSString, _ r: NSRange) -> Bool {
     func isLetter(_ i: Int) -> Bool {
@@ -98,6 +127,8 @@ public struct BankDirectory: Codable, Equatable, Sendable {
     }
     return !isLetter(r.location - 1) && !isLetter(r.location + r.length)
   }
+
+  public var allAliases: [String] { banks.flatMap(\.aliases) }
 
   /// The single bank named in `quote`, if there is exactly one.
   public func onlyBank(in quote: String) -> String? {

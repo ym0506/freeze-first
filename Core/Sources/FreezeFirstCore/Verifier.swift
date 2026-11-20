@@ -15,33 +15,39 @@ public struct Verifier: Sendable {
   public func verify(_ draft: ExtractionDraft, against text: String) -> IncidentRecord {
     var record = IncidentRecord()
 
-    // Kind: a label, so it needs a supporting quote. It also drives the plan,
-    // which is why the review screen always shows it for confirmation.
+    // Kind and payment method are labels, so each needs a supporting quote.
+    // Both drive the plan, and the review screen shows both for confirmation.
     if let kind = ScamKind(rawValue: draft.kind), kind != .unknown,
        Parsers.contains(text, quote: draft.kindQuote) {
       record.kind = Checked(value: kind, origin: .quoted, quote: draft.kindQuote)
     }
-
-    if let method = PaymentMethod(rawValue: draft.paymentMethod), method != .unknown {
-      record.paymentMethod = Checked(value: method, origin: .quoted)
+    if let method = PaymentMethod(rawValue: draft.paymentMethod), method != .unknown,
+       Parsers.contains(text, quote: draft.paymentQuote) {
+      record.paymentMethod = Checked(value: method, origin: .quoted, quote: draft.paymentQuote)
     }
 
-    // Amount: parsed by code from the quoted words; the model never supplies digits.
-    if Parsers.contains(text, quote: draft.amountQuote),
-       let m = Parsers.money(in: draft.amountQuote).first {
-      record.amountKRW = Checked(value: m.amountKRW, origin: .quoted, quote: draft.amountQuote)
-    } else {
-      let all = Parsers.money(in: text)
-      if Set(all.map(\.amountKRW)).count == 1, let only = all.first {
-        record.amountKRW = Checked(value: only.amountKRW, origin: .codeFound, quote: only.text)
+    // Amount. The model points at words; code reads the number. The quote must
+    // hold exactly one amount, and that amount must be one the whole text holds,
+    // so quoting "20만 원" out of "320만 원" gets nothing.
+    let inText = Parsers.money(in: text)
+    let amountQuote = draft.amountQuote.trimmingCharacters(in: .whitespaces)
+    if !amountQuote.isEmpty, Parsers.contains(text, quote: amountQuote) {
+      if let m = Parsers.onlyAmount(in: amountQuote),
+         inText.contains(where: { $0.amountKRW == m.amountKRW }) {
+        record.amountKRW = Checked(value: m.amountKRW, origin: .quoted, quote: amountQuote)
       }
+      // The model pointed at real words that code cannot read as one amount
+      // ("오백만원", or two amounts). Do not guess from elsewhere; ask.
+    } else if let only = Parsers.onlyAmount(in: text) {
+      record.amountKRW = Checked(value: only.amountKRW, origin: .codeFound, quote: only.text)
     }
 
     // Banks: the quote must be in the text and name exactly one bank from the table.
     let sender = bank(fromQuote: draft.senderBankQuote, text: text)
     let receiver = bank(fromQuote: draft.receiverBankQuote, text: text)
-    if let sender, let receiver, sender.id == receiver.id, sender.quote == receiver.quote {
-      // The same words cannot be both sides. Keep neither; ask.
+    if let sender, let receiver, sender.id == receiver.id,
+       banks.mentions(in: text).filter({ $0.bankID == sender.id }).count < 2 {
+      // One mention of a bank cannot be both sides. Keep neither; ask.
     } else {
       if let sender {
         record.senderBankID = Checked(value: sender.id, origin: .quoted, quote: sender.quote)
@@ -51,17 +57,20 @@ public struct Verifier: Sendable {
       }
     }
 
-    // Account number: found by pattern, and only when there is exactly one.
-    let accounts = Parsers.accountNumbers(in: text)
-    if Set(accounts.map { $0.filter(\.isNumber) }).count == 1, let only = accounts.first {
-      record.receiverAccount = Checked(value: only, origin: .codeFound, quote: only)
+    // Account number: by pattern, and only when the words around it say it is
+    // the account the money went to.
+    if let account = Parsers.receivingAccount(in: text, bankAliases: banks.allAliases) {
+      record.receiverAccount = Checked(value: account, origin: .codeFound, quote: account)
     }
 
-    // Time: read by code from the quoted words, else from the whole text.
-    if Parsers.contains(text, quote: draft.whenQuote),
-       let t = Parsers.minutesAgo(in: draft.whenQuote) {
-      record.minutesSinceTransfer = Checked(value: t.minutes, origin: .quoted, quote: t.text)
-    } else if let t = Parsers.minutesAgo(in: text) {
+    // Time, on the same terms as the amount.
+    let whenQuote = draft.whenQuote.trimmingCharacters(in: .whitespaces)
+    if !whenQuote.isEmpty, Parsers.contains(text, quote: whenQuote) {
+      if let t = Parsers.onlyTime(in: whenQuote),
+         Parsers.relativeTimes(in: text).contains(where: { $0.minutes == t.minutes }) {
+        record.minutesSinceTransfer = Checked(value: t.minutes, origin: .quoted, quote: t.text)
+      }
+    } else if let t = Parsers.onlyTime(in: text) {
       record.minutesSinceTransfer = Checked(value: t.minutes, origin: .codeFound, quote: t.text)
     }
 
@@ -70,17 +79,27 @@ public struct Verifier: Sendable {
     return record
   }
 
-  /// With no model at all, code can still find the amount, the account number,
-  /// the time and, when only one bank is named, nothing about its role.
+  /// With no model at all, code can still find one amount, one account number
+  /// and one time. It cannot tell the kind of fraud or which bank played which part.
   public func codeOnly(_ text: String) -> IncidentRecord {
     verify(ExtractionDraft(), against: text)
   }
 
+  /// The bank a quote points at: the quote must be in the text, and exactly one
+  /// bank must be named inside the quoted words, read in the context of the
+  /// whole text (so "국민" counts in "국민으로 보냈어요" but not in "국민연금").
   private func bank(fromQuote quote: String, text: String) -> (id: String, quote: String)? {
-    guard Parsers.contains(text, quote: quote), let id = banks.onlyBank(in: quote) else {
-      return nil
+    let q = quote.trimmingCharacters(in: .whitespaces)
+    guard q.count >= 2 else { return nil }
+    let hay = text.lowercased() as NSString
+    let r = hay.range(of: q.lowercased())
+    guard r.location != NSNotFound else { return nil }
+    let inside = banks.mentions(in: text).filter {
+      $0.location >= r.location && $0.location < r.location + r.length
     }
-    return (id, quote)
+    let ids = Set(inside.map(\.bankID))
+    guard ids.count == 1, let id = ids.first else { return nil }
+    return (id, q)
   }
 
   /// "yes" and "no" both need words from the text; otherwise the answer is unknown.

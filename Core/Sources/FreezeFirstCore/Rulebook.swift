@@ -175,8 +175,16 @@ public struct Planner: Sendable {
   }
 
   /// The ordered steps for this record. Pure: same input, same plan.
-  public func plan(for record: IncidentRecord, now: Date, language: AppLanguage) -> [PlannedStep] {
-    rulebook.steps
+  /// - Parameters:
+  ///   - anchor: the moment deadlines are counted from (the phone request if
+  ///     known, otherwise when the plan was first shown).
+  ///   - minutesSinceRead: time passed since the account was read.
+  public func plan(
+    for record: IncidentRecord, now anchor: Date, language: AppLanguage,
+    minutesSinceRead: Int = 0
+  ) -> [PlannedStep] {
+    let now = anchor
+    return rulebook.steps
       .filter { $0.when?.matches(record) ?? true }
       .sorted { $0.order < $1.order }
       .map { step in
@@ -203,17 +211,28 @@ public struct Planner: Sendable {
               let hours = bank.open24h == true
                 ? (language == .ko ? "24시간" : "open 24 hours")
                 : (language == .ko ? "안 받으면 바로 112" : "if no answer, call 112")
-              calls.append(PlannedCall(
-                label: "\(name) (\(role)) · \(hours)", number: number,
-                sourceNote: "\(bank.hotlineSource ?? "") · \(bank.verifiedOn ?? "")"
-              ))
+              if let same = calls.firstIndex(where: { $0.number == number }) {
+                // Same bank on both sides: one button, not two with the same number.
+                let both = language == .ko ? "보낸 곳과 받은 곳이 같은 은행" : "both sides of the transfer"
+                calls[same] = PlannedCall(
+                  label: "\(name) (\(both)) · \(hours)", number: number,
+                  sourceNote: calls[same].sourceNote
+                )
+              } else {
+                calls.append(PlannedCall(
+                  label: "\(name) (\(role)) · \(hours)", number: number,
+                  sourceNote: "\(bank.hotlineSource ?? "") · \(bank.verifiedOn ?? "")"
+                ))
+              }
             } else {
               missing.append(role)
             }
           }
         }
         let script: CallScript? = step.script == "freezeRequest"
-          ? CallScript.freezeRequest(record: record, banks: banks) : nil
+          ? CallScript.freezeRequest(
+            record: record, banks: banks, minutesSinceRead: minutesSinceRead
+          ) : nil
         let deadline = step.deadline.map {
           calendar.date(byAddingBusinessDays: $0.businessDays, to: now)
         }

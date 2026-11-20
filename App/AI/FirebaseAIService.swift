@@ -23,6 +23,8 @@ struct IncidentDraftG {
   var whenQuote: String
   @Guide(description: "One of: bankTransfer, cashHandover, giftCard, crypto, card, unknown")
   var paymentMethod: String
+  @Guide(description: "Exact words from the account that show how the money was sent. Empty if none.")
+  var paymentQuote: String
   @Guide(description: "yes, no or unknown: did the person install an app or open a link they were sent")
   var maliciousApp: String
   @Guide(description: "Exact words from the account that show it. Empty if unknown.")
@@ -36,7 +38,8 @@ struct IncidentDraftG {
     ExtractionDraft(
       kind: kind, kindQuote: kindQuote, amountQuote: amountQuote,
       senderBankQuote: senderBankQuote, receiverBankQuote: receiverBankQuote,
-      whenQuote: whenQuote, paymentMethod: paymentMethod, maliciousApp: maliciousApp,
+      whenQuote: whenQuote, paymentMethod: paymentMethod, paymentQuote: paymentQuote,
+      maliciousApp: maliciousApp,
       maliciousAppQuote: maliciousAppQuote, sharedIdentity: sharedIdentity,
       sharedIdentityQuote: sharedIdentityQuote
     )
@@ -52,20 +55,27 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   private let remoteConfig: RemoteConfig
   private let lock = NSLock()
   private var _cloudModelName = FirebaseAIService.defaultCloudModel
+  private var fetchedConfig = false
 
   init() {
     ai = FirebaseAI.firebaseAI(backend: .googleAI())
     remoteConfig = RemoteConfig.remoteConfig()
     remoteConfig.setDefaults(["cloud_model_name": Self.defaultCloudModel as NSObject])
-    // The cloud model name can be changed without an app update.
-    Task { [weak self] in
-      guard let self else { return }
-      _ = try? await self.remoteConfig.fetchAndActivate()
-      let name = self.remoteConfig.configValue(forKey: "cloud_model_name").stringValue
-      if !name.isEmpty {
-        self.lock.withLock { self._cloudModelName = name }
-      }
+  }
+
+  /// The cloud model name can be changed without an app update. Remote Config is
+  /// contacted only here, on the way to a cloud request the person has agreed
+  /// to (or a public-lane request), never at launch.
+  private func refreshCloudModelName() async {
+    let already = lock.withLock { () -> Bool in
+      let was = fetchedConfig
+      fetchedConfig = true
+      return was
     }
+    guard !already else { return }
+    _ = try? await remoteConfig.fetchAndActivate()
+    let name = remoteConfig.configValue(forKey: "cloud_model_name").stringValue
+    if !name.isEmpty { lock.withLock { _cloudModelName = name } }
   }
 
   var cloudConfigured: Bool { true }
@@ -115,27 +125,26 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   }
 
   func readInCloud(_ maskedAccount: String) async throws -> ExtractionDraft {
-    // Last line of defence: this method refuses text that still holds numbers.
+    // A second, independent check: refuse text that still holds a long number.
     guard Masker.isClean(maskedAccount) else { throw AIError.notMasked }
+    await refreshCloudModelName()
     let session = ai.generativeModelSession(model: cloudModel, instructions: Prompts.readAccount)
     let response = try await session.respond(to: maskedAccount, generating: IncidentDraftG.self)
     return response.content.draft
   }
 
-  func draftStatement(input: String, allowCloud: Bool) async throws -> ModelText {
-    if allowCloud {
-      guard Masker.isClean(input) else { throw AIError.notMasked }
-      // Cloud first for the quality of formal Korean; the device is the fallback when offline.
-      let hybrid = HybridModel(primary: cloudModel, secondary: systemModel)
-      let session = ai.generativeModelSession(model: hybrid, instructions: Prompts.draftStatement)
-      let response = try await session.respond(to: input)
-      return ModelText(text: response.content, engine: engine(of: response.rawResponse))
-    }
+  func draftStatementOnDevice(input: String) async throws -> String {
     let status = onDeviceStatus
     guard status == .available else { throw AIError.onDeviceUnavailable(status) }
     let session = ai.generativeModelSession(model: systemModel, instructions: Prompts.draftStatement)
-    let response = try await session.respond(to: input)
-    return ModelText(text: response.content, engine: .onDevice)
+    return try await session.respond(to: input).content
+  }
+
+  func draftStatementInCloud(maskedInput: String) async throws -> String {
+    guard Masker.isClean(maskedInput) else { throw AIError.notMasked }
+    await refreshCloudModelName()
+    let session = ai.generativeModelSession(model: cloudModel, instructions: Prompts.draftStatement)
+    return try await session.respond(to: maskedInput).content
   }
 
   // MARK: Public lane
@@ -143,6 +152,7 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   func explain(step: String, language: AppLanguage) async throws -> ModelText {
     // The input is an official step with no personal data, so Firebase AI Logic's
     // automatic fallback is safe here: on-device when available, cloud otherwise.
+    if onDeviceStatus != .available { await refreshCloudModelName() }
     let hybrid = HybridModel(primary: systemModel, secondary: cloudModel)
     let session = ai.generativeModelSession(
       model: hybrid,
@@ -162,6 +172,7 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
       guard status == .available else { throw AIError.onDeviceUnavailable(status) }
       session = ai.generativeModelSession(model: systemModel)
     default:
+      await refreshCloudModelName()
       session = ai.generativeModelSession(model: cloudModel)
     }
     return try await session.respond(to: question).content

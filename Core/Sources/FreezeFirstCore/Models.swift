@@ -52,6 +52,7 @@ public struct ExtractionDraft: Codable, Equatable, Sendable {
   public var receiverBankQuote: String
   public var whenQuote: String
   public var paymentMethod: String
+  public var paymentQuote: String
   public var maliciousApp: String
   public var maliciousAppQuote: String
   public var sharedIdentity: String
@@ -60,7 +61,8 @@ public struct ExtractionDraft: Codable, Equatable, Sendable {
   public init(
     kind: String = "unknown", kindQuote: String = "", amountQuote: String = "",
     senderBankQuote: String = "", receiverBankQuote: String = "", whenQuote: String = "",
-    paymentMethod: String = "unknown", maliciousApp: String = "unknown",
+    paymentMethod: String = "unknown", paymentQuote: String = "",
+    maliciousApp: String = "unknown",
     maliciousAppQuote: String = "", sharedIdentity: String = "unknown",
     sharedIdentityQuote: String = ""
   ) {
@@ -71,6 +73,7 @@ public struct ExtractionDraft: Codable, Equatable, Sendable {
     self.receiverBankQuote = receiverBankQuote
     self.whenQuote = whenQuote
     self.paymentMethod = paymentMethod
+    self.paymentQuote = paymentQuote
     self.maliciousApp = maliciousApp
     self.maliciousAppQuote = maliciousAppQuote
     self.sharedIdentity = sharedIdentity
