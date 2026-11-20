@@ -136,6 +136,31 @@ The three wrong held values left: K19 (time) and E07 (amount), wrong with and wi
 model, and one receiving bank (K20) that passed the new rule. It has not been looked at,
 so that the held cases stay unseen.
 
+## 2026-11-21 — the phone-number comparison, checked against the banks' own pages
+
+All 19 numbers in the app's table were looked up again on each bank's own website; all 19
+match. The six numbers the cloud model had given that differ from the table were looked up
+too:
+
+- Three are other published numbers of the same bank that also take fraud reports (Woori
+  1599-5000, IBK 1588-2588, iM Bank 1566-5050).
+- Two are the same bank's general customer line, published with weekday office hours, where
+  the table has the line the bank publishes for round-the-clock incident reports (Shinhan
+  1577-8000, KakaoBank 1599-3333).
+- One is not on any Toss Bank page and appears on another company's page as a card
+  company's number (1599-9051).
+
+So the fair reading of that run is: asked from memory for 19 banks, the model gave one
+number that does not reach the bank and two that reach it only in office hours. The first
+entry's "6 different" overstated it and is corrected here. This was one run of one model.
+
+Also on this day, with no change to how values are checked: cloud requests now give up
+after 25 seconds (the two 180-second failures above would have ended there), an answer
+with nothing in it is asked for once more, and the hybrid plain-words rewrite was run in
+the app for the first time: the on-device attempt failed, Firebase AI Logic fell back to
+the cloud model, and the answer came back labelled as such. The measurements above were
+not run again after these changes.
+
 ## Not yet run
 
 - On-device model (Apple Foundation Models through Firebase AI Logic). In the simulator

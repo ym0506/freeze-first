@@ -45,7 +45,8 @@ public enum Prompts {
   public static func explainStep(language: String) -> String {
     """
     Rewrite the official step below in plain \(language) for a person who is upset and \
-    reading on a phone. Use short sentences. Keep every number, name and deadline exactly \
+    reading on a phone. The step is written in Korean; your answer must be in \(language). \
+    Use short sentences. Keep every number, name and deadline exactly \
     as written. Do not add steps, numbers, phone numbers, deadlines or advice that are not \
     in the text. Do not number the lines: write plain sentences, or start a line with a dash. \
     Write no digit that is not in the text.

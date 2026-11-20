@@ -13,6 +13,12 @@ final class DemoWalkthrough: XCTestCase {
     Thread.sleep(forTimeInterval: seconds)
   }
 
+  /// A timestamp in the test log, so captions can be laid over the recording
+  /// at the moment each part starts (scripts/make_video.py).
+  private func mark(_ key: String) {
+    print("DEMOMARK \(Date().timeIntervalSince1970) \(key)")
+  }
+
   private func slowScroll(_ times: Int = 1, hold: TimeInterval = 1.6) {
     for _ in 0..<times {
       let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
@@ -36,11 +42,13 @@ final class DemoWalkthrough: XCTestCase {
     app = XCUIApplication()
     app.launchArguments = ["-fresh", "-lang", language]
     app.launch()
-    pause(2.5)
+    mark("home")
+    pause(4)
 
     // 1. Write what happened (an example, so the recording types nothing private).
     app.buttons[language == "ko" ? "검사 사칭" : "Fake prosecutor"].tap()
-    pause(3.5)
+    mark("write")
+    pause(5)
     let read = app.buttons["readButton"]
     reveal(read)
     read.tap()
@@ -50,26 +58,34 @@ final class DemoWalkthrough: XCTestCase {
     let showSteps = app.buttons["showStepsButton"]
     let cloudOffer = app.buttons["cloudReadButton"]
     XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60))
-    pause(3)
     if cloudOffer.waitForExistence(timeout: 2) {
+      mark("noDevice")
+      pause(5)
       cloudOffer.tap()
+      mark("consent")
       let send = app.buttons["consentSendButton"]
       XCTAssertTrue(send.waitForExistence(timeout: 10))
-      pause(6)
+      pause(7)
       send.tap()
       // The badge changes when the cloud answer has been checked.
       let cloudBadge = app.staticTexts[language == "ko" ? "클라우드(Gemini)" : "Cloud (Gemini)"]
       _ = cloudBadge.waitForExistence(timeout: 200)
-      pause(3)
+      mark("review")
+      pause(6)
+    } else {
+      mark("reviewDevice")
+      pause(7)
     }
     slowScroll(2, hold: 2.2)
     reveal(showSteps)
     pause(1)
     showSteps.tap()
+    mark("plan")
 
     // 3. The steps: who to call, what to say, the deadline, and where each came from.
-    pause(4)
-    slowScroll(1, hold: 2.6)
+    pause(5)
+    mark("script")
+    slowScroll(1, hold: 4)
     // The public lane: official wording only, through Firebase AI Logic's hybrid model.
     let plainButtons = app.buttons.matching(NSPredicate(
       format: "label BEGINSWITH 'Put the official wording' OR label BEGINSWITH '공식 문장을 쉬운 말로'"
@@ -78,11 +94,13 @@ final class DemoWalkthrough: XCTestCase {
     let plain = plainButtons.count > 1 ? plainButtons.element(boundBy: 1) : plainButtons.firstMatch
     if plain.exists {
       reveal(plain)
+      mark("hybrid")
       pause(1)
       plain.tap()
-      pause(11)
+      pause(9)
       slowScroll(1, hold: 4)
     }
+    mark("deadline")
     slowScroll(2, hold: 2.4)
 
     // 4. The written statement. On the device when it answers; otherwise the
@@ -90,6 +108,7 @@ final class DemoWalkthrough: XCTestCase {
     let statement = app.buttons["statementButton"]
     reveal(statement, tries: 16)
     statement.tap()
+    mark("statement")
     pause(2.5)
     let draft = app.buttons["draftButton"]
     if draft.waitForExistence(timeout: 5) {
@@ -102,8 +121,8 @@ final class DemoWalkthrough: XCTestCase {
         reveal(draft)
       }
       draft.tap()
-      pause(16)
-      slowScroll(1, hold: 4)
+      pause(11)
+      slowScroll(1, hold: 3)
     }
 
     // 5. What left this phone.
@@ -116,6 +135,10 @@ final class DemoWalkthrough: XCTestCase {
     let ledger = app.buttons[language == "ko" ? "폰 밖으로 나간 것" : "What left this phone"]
     reveal(ledger)
     ledger.tap()
-    pause(6)
+    mark("ledger")
+    pause(7)
+    mark("end")
+    pause(8)
+    mark("stop")
   }
 }

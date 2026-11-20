@@ -39,6 +39,7 @@ case "${1:-}" in
     rm -f "$out"
     xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$out" > build/record.log 2>&1 &
     rec=$!
+    python3 -c 'import time; print(time.time())' > build/record_start.txt
     sleep 2
     TEST_RUNNER_DEMO_LANG="$lang" xcodebuild -project FreezeFirst.xcodeproj -scheme FreezeFirst \
       -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath build \
@@ -47,6 +48,7 @@ case "${1:-}" in
     kill -INT "$rec" 2>/dev/null || true
     wait "$rec" 2>/dev/null || true
     grep -E "error:|XCTAssert|Test Case .* (passed|failed)|TEST EXECUTE (SUCCEEDED|FAILED)" build/last_test.log | head -20
+    grep -ho "DEMOMARK .*" build/last_test.log | sort -u > build/marks.txt || true
     ls -la "$out"
     ;;
   *)
