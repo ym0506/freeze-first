@@ -67,12 +67,25 @@ public struct Verifier: Sendable {
        banks.mentions(in: text).filter({ $0.bankID == sender.id }).count < 2 {
       // One mention of a bank cannot be both sides. Keep neither; ask.
     } else {
+      // The bank is in the text; whether it sent or received is kept only when
+      // the words next to its name say so. Otherwise the person is asked.
+      var unplaced: [String] = []
       if let sender {
-        record.senderBankID = Checked(value: sender.id, origin: .quoted, quote: sender.quote)
+        if sideIsShown(.sender, bankID: sender.id, text: text) {
+          record.senderBankID = Checked(value: sender.id, origin: .quoted, quote: sender.quote)
+        } else {
+          unplaced.append(sender.id)
+        }
       }
       if let receiver {
-        record.receiverBankID = Checked(value: receiver.id, origin: .quoted, quote: receiver.quote)
+        if sideIsShown(.receiver, bankID: receiver.id, text: text) {
+          record.receiverBankID = Checked(value: receiver.id, origin: .quoted, quote: receiver.quote)
+        } else if !unplaced.contains(receiver.id) {
+          unplaced.append(receiver.id)
+        }
       }
+      unplaced.removeAll { $0 == record.senderBankID.value || $0 == record.receiverBankID.value }
+      if !unplaced.isEmpty { record.unplacedBankIDs = unplaced }
     }
 
     // Account number: by pattern, and only when the words around it say it is
@@ -106,6 +119,13 @@ public struct Verifier: Sendable {
   /// The bank a quote points at: the quote must be in the text, and exactly one
   /// bank must be named inside the quoted words, read in the context of the
   /// whole text (so "국민" counts in "국민으로 보냈어요" but not in "국민연금").
+  private func sideIsShown(_ side: BankSide, bankID: String, text: String) -> Bool {
+    let all = banks.mentions(in: text)
+    return all.filter { $0.bankID == bankID }.contains { mention in
+      side.isShown(at: mention, in: text, others: all.filter { $0 != mention })
+    }
+  }
+
   private func bank(fromQuote quote: String, text: String) -> (id: String, quote: String)? {
     let q = quote.trimmingCharacters(in: .whitespaces)
     guard q.count >= 2 else { return nil }

@@ -123,6 +123,9 @@ public struct IncidentRecord: Codable, Equatable, Sendable {
   public var minutesSinceTransfer: Checked<Int>
   public var maliciousApp: Checked<TriState>
   public var sharedIdentity: Checked<TriState>
+  /// Banks the text names without saying which side they were on. The person
+  /// places them on the review screen. Optional so that older saved records load.
+  public var unplacedBankIDs: [String]?
 
   public init(
     kind: Checked<ScamKind> = .missing,

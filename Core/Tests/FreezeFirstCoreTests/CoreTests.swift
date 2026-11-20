@@ -13,6 +13,12 @@ let testBanks = BankDirectory(version: "test", banks: [
        aliases: ["농협은행", "농협", "NH", "nonghyup"]),
   Bank(id: "kakao", nameKo: "카카오뱅크", nameEn: "KakaoBank",
        aliases: ["카카오뱅크", "카뱅", "kakaobank", "kakao bank"]),
+  Bank(id: "kbank", nameKo: "케이뱅크", nameEn: "K bank", aliases: ["케이뱅크", "k bank", "kbank"]),
+  Bank(id: "woori", nameKo: "우리은행", nameEn: "Woori Bank", aliases: ["우리은행", "woori"]),
+  Bank(id: "suhyup", nameKo: "Sh수협은행", nameEn: "Suhyup Bank", aliases: ["수협은행", "수협", "suhyup"]),
+  Bank(id: "cu", nameKo: "신협", nameEn: "Shinhyup", aliases: ["신협", "shinhyup"]),
+  Bank(id: "hana", nameKo: "하나은행", nameEn: "Hana Bank", aliases: ["하나은행", "hana bank"]),
+  Bank(id: "toss", nameKo: "토스뱅크", nameEn: "Toss Bank", aliases: ["토스뱅크", "toss bank"]),
 ])
 
 final class MoneyTests: XCTestCase {
@@ -288,6 +294,50 @@ final class VerifierTests: XCTestCase {
     let r = v.verify(d, against: t)
     XCTAssertNil(r.senderBankID.value)
     XCTAssertNil(r.receiverBankID.value)
+  }
+
+  func testABankIsPlacedOnlyWhenTheWordsSayWhichSide() {
+    // Named, but nothing says whose bank it is: neither side, and the person is asked.
+    let t = "대출해준다 해서 수수료 45만원 보냈는데 잠수탔어요.. 케이뱅크인데 돌려받을수 있나요"
+    let r = v.verify(ExtractionDraft(senderBankQuote: "케이뱅크"), against: t)
+    XCTAssertNil(r.senderBankID.value)
+    XCTAssertEqual(r.unplacedBankIDs, ["kbank"])
+    let en = "Paid 1.2 million won on Monday. It was Woori Bank."
+    let r2 = v.verify(ExtractionDraft(receiverBankQuote: "Woori Bank"), against: en)
+    XCTAssertNil(r2.receiverBankID.value)
+    XCTAssertEqual(r2.unplacedBankIDs, ["woori"])
+    let uses = "링크를 눌렀는데 돈은 아직 안 나갔어요 신한은행 쓰는데 뭘 해야하나요"
+    XCTAssertNil(v.verify(ExtractionDraft(senderBankQuote: "신한은행"), against: uses).senderBankID.value)
+  }
+
+  func testWordsThatShowTheSide() {
+    let cases: [(String, String, String, String?, String?)] = [
+      ("제 국민은행 계좌에서 신한은행 110-234-567890으로 320만 원 보냈어요", "국민은행", "신한은행", "kb", "shinhan"),
+      ("알려준 계좌로 700만원 입금했습니다. 수협 계좌였고 번호는 1010-2345-6789 에요", "", "수협", nil, "suhyup"),
+      ("신협 계좌 131-012-345678로 150만원 보내고", "", "신협", nil, "cu"),
+      ("전부 제 하나은행 계좌에서 보냈고 받는 계좌는 매번 달랐어요", "하나은행", "", "hana", nil),
+      ("토스뱅크 1000-1234-5678 로 보냈고 조금 전이에요", "", "토스뱅크", nil, "toss"),
+      ("I sent 3.2 million won from my Kookmin account to NH account 301-0123-4567-81.", "Kookmin", "NH", "kb", "nh"),
+      ("I sent 900,000 won 10 minutes ago to Shinhan 110-345-678901", "", "Shinhan", nil, "shinhan"),
+      ("농협으로 50만원 보냈어요", "", "농협", nil, "nh"),
+    ]
+    for (t, s, r, wantS, wantR) in cases {
+      let rec = v.verify(ExtractionDraft(senderBankQuote: s, receiverBankQuote: r), against: t)
+      XCTAssertEqual(rec.senderBankID.value, wantS, t)
+      XCTAssertEqual(rec.receiverBankID.value, wantR, t)
+      XCTAssertNil(rec.unplacedBankIDs, t)
+    }
+  }
+
+  func testAModelCannotSwapTheSides() {
+    // The words say Kookmin is the person's own bank; calling it the receiver gets nothing.
+    let t = "제 국민은행 계좌에서 320만 원 보냈어요"
+    let r = v.verify(ExtractionDraft(receiverBankQuote: "국민은행"), against: t)
+    XCTAssertNil(r.receiverBankID.value)
+    XCTAssertEqual(r.unplacedBankIDs, ["kb"])
+    // "로그인" is not "로".
+    let login = "국민은행 로그인이 안돼서 상담원이라는 사람한테 50만원 보냈어요"
+    XCTAssertNil(v.verify(ExtractionDraft(receiverBankQuote: "국민은행"), against: login).receiverBankID.value)
   }
 
   func testAPartOfANumberIsNotAccepted() {

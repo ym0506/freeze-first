@@ -63,6 +63,7 @@ struct ReviewView: View {
             title: model.s("Bank the money went to", "돈을 받은 은행"),
             field: \.receiverBankID
           )
+          unplacedBanksNote
           Divider()
           accountRow
           Divider()
@@ -190,6 +191,26 @@ struct ReviewView: View {
       .font(.title3.monospacedDigit().weight(.semibold))
       .accessibilityIdentifier("amountField")
       originNote(model.record.amountKRW)
+    }
+  }
+
+  /// Banks the text names without saying which side they were on. The app does
+  /// not guess; it says what it saw and leaves the two choices above to the person.
+  @ViewBuilder private var unplacedBanksNote: some View {
+    let chosen = [model.record.senderBankID.value, model.record.receiverBankID.value]
+    let names = (model.record.unplacedBankIDs ?? [])
+      .filter { !chosen.contains($0) }
+      .compactMap { model.banks.bank(id: $0) }
+      .map { model.language == .ko ? $0.nameKo : $0.nameEn }
+    if !names.isEmpty {
+      let list = names.joined(separator: ", ")
+      Label(model.s(
+        "Your text names \(list) but does not say whether the money left it or went to it. Choose it above where it belongs.",
+        "글에 \(list)이(가) 나오지만 보낸 쪽인지 받은 쪽인지는 적혀 있지 않습니다. 위에서 맞는 칸에 골라 주세요."
+      ), systemImage: "questionmark.circle")
+        .font(.footnote)
+        .foregroundStyle(Theme.urgent)
+        .accessibilityIdentifier("unplacedBanksNote")
     }
   }
 
