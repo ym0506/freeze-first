@@ -299,6 +299,7 @@ struct ConsentSheet: View {
       case .phone: return model.s("phone number", "전화번호")
       case .residentID: return model.s("resident number", "주민번호")
       case .card: return model.s("card number", "카드번호")
+      case .other: return model.s("other long number", "그 밖의 긴 숫자")
       }
     }
     return mask.counts.sorted { $0.key.rawValue < $1.key.rawValue }

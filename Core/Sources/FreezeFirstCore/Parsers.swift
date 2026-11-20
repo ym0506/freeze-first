@@ -134,13 +134,18 @@ public enum Parsers {
     pattern: #"(?<![0-9])[0-9]{6}[- ]?[1-8][0-9]{6}(?![0-9])"#
   )
   private static let card = try! NSRegularExpression(
-    pattern: #"(?<![0-9])[0-9]{4}[- ][0-9]{4}[- ][0-9]{4}[- ][0-9]{4}(?![0-9])"#
+    pattern: #"(?<![0-9])[0-9]{4}[- ]?[0-9]{4}[- ]?[0-9]{4}[- ]?[0-9]{4}(?![0-9])"#
+  )
+  /// Any other long run of digits (spaces, dots or hyphens allowed inside).
+  /// Whatever it is, it does not need to leave the phone.
+  private static let longNumber = try! NSRegularExpression(
+    pattern: #"(?<![0-9])\+?[0-9](?:[ .\-]?[0-9]){8,}(?![0-9])"#
   )
   private static let account = try! NSRegularExpression(
     pattern: #"(?<![0-9-])(?:[0-9]{2,6}(?:-[0-9]{2,7}){1,3}|[0-9]{10,14})(?![0-9-])"#
   )
 
-  public enum NumberKind: String, Sendable { case account, phone, residentID, card }
+  public enum NumberKind: String, Sendable { case account, phone, residentID, card, other }
 
   public struct NumberMatch: Equatable, Sendable {
     public let kind: NumberKind
@@ -160,6 +165,7 @@ public enum Parsers {
     }
     let passes: [(NumberKind, NSRegularExpression)] = [
       (.card, card), (.residentID, residentID), (.phone, phone), (.account, account),
+      (.other, longNumber),
     ]
     for (kind, regex) in passes {
       for m in regex.matches(in: text, range: whole) where !overlaps(m.range) {

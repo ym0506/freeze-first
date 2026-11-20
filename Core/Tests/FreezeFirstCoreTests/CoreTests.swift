@@ -128,6 +128,25 @@ final class MaskerTests: XCTestCase {
     XCTAssertEqual(Masker.restore(r.masked, using: r.table), t)
   }
 
+  func testAwkwardFormatsAreStillHidden() {
+    let samples = [
+      "카드 1234567890123456 을 불러줬어요",
+      "주민번호 9001011234567",
+      "+82 10 1234 5678 로 전화",
+      "계좌 110 234 567890",
+      "계좌 110.234.567890",
+      "국민110-234-567890으로",
+    ]
+    for t in samples {
+      let r = Masker.mask(t)
+      XCTAssertFalse(r.isEmpty, t)
+      XCTAssertTrue(Masker.isClean(r.masked), r.masked)
+      XCTAssertEqual(Masker.restore(r.masked, using: r.table), t)
+      let longRun = r.masked.range(of: #"[0-9]{6,}"#, options: .regularExpression)
+      XCTAssertNil(longRun, r.masked)
+    }
+  }
+
   func testAmountsSurviveMasking() {
     let r = Masker.mask("320만 원을 3,200,000원으로 보냄")
     XCTAssertTrue(r.isEmpty)

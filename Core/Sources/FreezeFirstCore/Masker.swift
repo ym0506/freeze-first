@@ -20,6 +20,7 @@ public enum Masker {
     case .phone: return "PHONE"
     case .residentID: return "ID-NUMBER"
     case .card: return "CARD"
+    case .other: return "NUMBER"
     }
   }
 
