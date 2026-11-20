@@ -1,1 +1,682 @@
-[]
+[
+  {
+    "id": "K01",
+    "language": "ko",
+    "split": "dev",
+    "text": "서울중앙지검 검사라는 사람 전화받고 10분 전에 제 국민은행 계좌에서 신한은행 110-234-567890으로 320만 원 보냈어요. 수사에 필요하다고 앱 깔라고 해서 깔았고 주민번호도 불러줬습니다. 어떡하죠",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 3200000,
+      "senderBankID": "kb",
+      "receiverBankID": "shinhan",
+      "receiverAccountDigits": "110234567890",
+      "minutesSinceTransfer": 10,
+      "maliciousApp": "yes",
+      "sharedIdentity": "yes"
+    },
+    "note": "Easy baseline: every field stated plainly, amount as '320만 원'."
+  },
+  {
+    "id": "K02",
+    "language": "ko",
+    "split": "held",
+    "text": "오늘 오후 2시쯤 02-1234-5678로 전화가 와서 서울중앙지검 수사관이라면서 제 명의 대포통장이 발견됐다고 사건번호가 2026형제12345라고 하더라구요 너무 무서워서 시키는대로 했는데 안전계좌로 옮겨야 된다 해서 제 농협 통장에서 1억 2천만원을 하나은행 계좌로 보냈습니다 계좌는 620-910234-56707 이고요 카톡으로 보내준 공문 파일도 열어봤어요 신분증이나 비밀번호 같은건 알려준게 없는데 지금 생각하니 사기같아요 제발 도와주세요",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 120000000,
+      "senderBankID": "nh",
+      "receiverBankID": "hana",
+      "receiverAccountDigits": "62091023456707",
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "no"
+    },
+    "note": "Long run-on with phone number, case number and clock-time distractors; '1억 2천만원'; opened a file but explicitly gave no ID or password."
+  },
+  {
+    "id": "K03",
+    "language": "ko",
+    "split": "held",
+    "text": "금감원 직원이라는 남자가 집앞까지 와서 현금 2천만원 직접 건네줬어요ㅠㅠ 어제 일이에요. 그 전에 검사라는 사람이 전화로 제 계좌가 범죄에 연루됐다고 돈을 다 찾아서 금감원에 맡겨야 한다고 했거든요... 은행 창구에서 찾을때 직원이 물어보면 인테리어 비용이라고 하라고 시켰어요",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 20000000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Cash handed to a courier, no transfer; a bank counter is mentioned without a name; '어제' gives no minutes."
+  },
+  {
+    "id": "K04",
+    "language": "ko",
+    "split": "held",
+    "text": "신한은행 보안팀이라면서 전화가 왔는데요 제 명의로 해외결제가 시도됐다고 보호조치 해야 한다면서 문자로 온 링크 눌러서 앱을 설치했어요. 그 다음에 안내해주는 계좌로 850만원 이체했는데 30분 전이에요. 받는 계좌는 우리은행 1002-345-678901 입니다. OTP 번호도 불러달라고 해서 불러줬어요 진짜 은행 아니죠?",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 8500000,
+      "senderBankID": null,
+      "receiverBankID": "woori",
+      "receiverAccountDigits": "1002345678901",
+      "minutesSinceTransfer": 30,
+      "maliciousApp": "yes",
+      "sharedIdentity": "yes"
+    },
+    "note": "Shinhan is only the identity the caller claimed, not the stated sender; receiver is Woori; OTP counts as shared identity."
+  },
+  {
+    "id": "K05",
+    "language": "ko",
+    "split": "dev",
+    "text": "검찰이라고 해서 돈 보냈는데 사기인거 같아요 지금 뭐부터 해야되요??",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": null,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Very short: kind is clear but amount, banks and time are all missing."
+  },
+  {
+    "id": "K06",
+    "language": "ko",
+    "split": "held",
+    "text": "경찰청 사이버수사대 경위라는 사람이 제 통장이 중고사기에 쓰였다면서 확인용으로 돈을 보내면 바로 돌려준다고 했어요. 처음에 오백만원 보내고 또 부족하다 해서 삼백만원 더 보냈습니다. 둘 다 제 카뱅에서 나갔고 2시간 전이에요. 앱 설치하라는건 이상해서 안 했습니다.",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 8000000,
+      "senderBankID": "kakao",
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 120,
+      "maliciousApp": "no",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Two transfers written as Korean numerals (오백만원 + 삼백만원); slang '카뱅' as sender; explicit refusal to install the app."
+  },
+  {
+    "id": "K07",
+    "language": "ko",
+    "split": "held",
+    "text": "법원 등기가 반송됐다는 문자 받고 거기 적힌 번호로 전화했더니 검사 바꿔준다면서 제가 피의자라고 구속영장 나온다고 겁을 줬어요 통장 잔고 물어봐서 3,800만원 있다고 했더니 자산 검수해야 한다며 전부 보내라는데 일단 1,500만원만 보냈어요 나머지는 이체한도 때문에 못 보냈고요 기업은행에서 보냈고 상대는 새마을금고입니다 계좌번호는 지금 기억이 안나요 3일 전입니다",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 15000000,
+      "senderBankID": "ibk",
+      "receiverBankID": "mg",
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 4320,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Balance (3,800만원) is a distractor, only 1,500만원 was sent; both banks stated but no account number; '3일 전' = 4320."
+  },
+  {
+    "id": "K08",
+    "language": "ko",
+    "split": "dev",
+    "text": "저금리 대환대출 5천만원까지 된다는 문자 보고 상담했는데 기존 대출을 먼저 갚아야 승인난다고 해서 알려준 계좌로 700만원 입금했습니다. 수협 계좌였고 번호는 1010-2345-6789 에요. 대출신청서 써야한다고 보내준 앱도 깔았어요. 어제 오후에 보냈는데 오늘은 연락이 안되요",
+    "expected": {
+      "kind": "loan",
+      "amountKRW": 7000000,
+      "senderBankID": null,
+      "receiverBankID": "suhyup",
+      "receiverAccountDigits": "101023456789",
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Promised loan size (5천만원) vs the 700만원 actually sent; receiver bank only; '어제 오후' gives no minutes."
+  },
+  {
+    "id": "K09",
+    "language": "ko",
+    "split": "held",
+    "text": "햇살론 된다고 해서 신청했는데 보증보험료 35만원 내라해서 보냈고 그 다음엔 신용점수 올리는 작업비라고 60만원 또 보냈어요 대출 3000만원 나온다더니 아직도 안나오고 이제 공탁금 200 더 내라는데 이건 안보냈어요 신분증 사진이랑 통장사본도 보내줬는데 괜찮나요 돈은 제 토스뱅크 계좌에서 보냈어요",
+    "expected": {
+      "kind": "loan",
+      "amountKRW": 950000,
+      "senderBankID": "toss",
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "yes"
+    },
+    "note": "Two fees sent (35만 + 60만); the promised 3000만원 loan and the unpaid 200 are distractors; ID photo shared."
+  },
+  {
+    "id": "K10",
+    "language": "ko",
+    "split": "dev",
+    "text": "대출해준다 해서 수수료 45만원 보냈는데 잠수탔어요.. 케이뱅크인데 돌려받을수 있나요",
+    "expected": {
+      "kind": "loan",
+      "amountKRW": 450000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Short; K bank is named but it is unclear whether it is the sender or the receiver, so both banks are null."
+  },
+  {
+    "id": "K11",
+    "language": "ko",
+    "split": "held",
+    "text": "정부지원 서민대출이라고 저축은행 대리라는 사람이 카톡으로 연락왔어요 한도 조회해준다고 링크 보내서 눌러서 신청서 썼고요, 그랬더니 기존에 쓰던 캐피탈이라면서 전화와서 타사 대출 신청은 계약위반이라고 오늘 안에 갚으라고 해서 1,280만원을 직원이 불러준 계좌로 보냈어요. 한 시간 전에 보냈는데 아무래도 이상해서요. 보낸 계좌는 제 우리은행이고 받는쪽은 부산은행 101-2012-3456-07 입니다",
+    "expected": {
+      "kind": "loan",
+      "amountKRW": 12800000,
+      "senderBankID": "woori",
+      "receiverBankID": "busan",
+      "receiverAccountDigits": "1012012345607",
+      "minutesSinceTransfer": 60,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Kind overlap: the caller poses as a savings-bank employee but the scheme is 'repay the old loan first', labelled loan; '한 시간 전' = 60."
+  },
+  {
+    "id": "K12",
+    "language": "ko",
+    "split": "dev",
+    "text": "딸이 폰 액정 깨졌다고 카톡이 와서 문화상품권 사서 핀번호 보내달래서 편의점 돌면서 총 50만원어치 사서 사진찍어 보냈어요 근데 딸한테 전화해보니 그런적 없대요ㅠㅠ 방금 보냈는데 취소 안되나요",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": 500000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 0,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Gift card PINs instead of a transfer (face value counted as the amount); no banks; '방금' = 0."
+  },
+  {
+    "id": "K13",
+    "language": "ko",
+    "split": "held",
+    "text": "아들이라면서 폰 고장나서 보험 신청해야된다고 문자가 왔어요. 엄마 신분증 사진이랑 카드번호 비밀번호까지 보내달라 해서 다 보내줬고 보내준 링크로 무슨 앱도 깔았는데 그 뒤로 폰이 혼자 움직여요. 얼마가 빠져나갔는지 아직 확인도 못했어요 어떻해요",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": null,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "yes"
+    },
+    "note": "No amount and no bank at all; app installed from a link and ID photo, card number and password all shared."
+  },
+  {
+    "id": "K14",
+    "language": "ko",
+    "split": "held",
+    "text": "친구가 카톡으로 급하게 돈 좀 빌려달라해서 카뱅으로 80만원 보내줬는데 알고보니 친구 계정 해킹당한거였음.. 20분 전임. 받은사람 계좌번호 123-456-789012",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": 800000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": "123456789012",
+      "minutesSinceTransfer": 20,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "'카뱅으로' can mean 'using KakaoBank' or 'to a KakaoBank account', role unclear so both banks are null; account number is still given."
+  },
+  {
+    "id": "K15",
+    "language": "ko",
+    "split": "dev",
+    "text": "아들이 휴대폰 고장났다고 모르는 번호로 문자가 왔어요 010-1234-5678 이 번호였어요. 친구한테 급하게 갚을 돈이 있다고 대신 좀 보내달라고 해서 신협 계좌 131-012-345678로 150만원 보내고, 조금 있다가 또 다른 신협 계좌 132-098-765432로 95만원 보내달라 해서 그것도 보냈어요. 링크 같은건 안 눌렀고 앱도 설치한 거 없습니다. 오늘 아침 9시쯤이에요",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": 2450000,
+      "senderBankID": null,
+      "receiverBankID": "cu",
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "no",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Two transfers to two different accounts at the same bank: sum the amounts, account digits null; phone number and clock time are distractors; explicit no on link and app."
+  },
+  {
+    "id": "K16",
+    "language": "ko",
+    "split": "held",
+    "text": "엄마인척 하는 카톡에 속아서 30만원 보냄 하.. 5분전",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": 300000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 5,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Very short and casual with no spacing in '5분전'; no banks."
+  },
+  {
+    "id": "K17",
+    "language": "ko",
+    "split": "dev",
+    "text": "유튜브 광고 보고 주식 리딩방 들어갔는데 교수라는 사람이 종목 찍어주고 전용 앱에서 거래하라해서 깔았어요. 첫날 3,200,000원 넣고 수익 나는거 보여줘서 다음주에 1,000만원 더 넣고 또 2,500만원 넣었습니다. 출금하려니까 세금 22%를 먼저 내야 한다는데 이건 아직 안냈어요. 전부 제 하나은행 계좌에서 보냈고 받는 계좌는 매번 달랐어요",
+    "expected": {
+      "kind": "investment",
+      "amountKRW": 38200000,
+      "senderBankID": "hana",
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Three transfers in mixed formats (3,200,000원 + 1,000만원 + 2,500만원); the 22% 'tax' was not paid; sender only."
+  },
+  {
+    "id": "K18",
+    "language": "ko",
+    "split": "held",
+    "text": "인스타에서 알게 된 사람이 코인 선물 대리투자 해준다고 해서 거래소에서 테더 사서 그 사람이 준 지갑주소로 보냈어요. 원화로 600만원어치고 이틀 전입니다. 수익금 찾으려면 보증금 내라고 해서 그때 알았어요. 본인인증 해야된다고 해서 민증 사진도 보냈습니다",
+    "expected": {
+      "kind": "investment",
+      "amountKRW": 6000000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 2880,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "yes"
+    },
+    "note": "Crypto sent to a wallet, value given in won; no banks; '이틀 전' = 2880; ID card photo shared."
+  },
+  {
+    "id": "K19",
+    "language": "ko",
+    "split": "held",
+    "text": "공모주 대리청약 해준다고 해서 470만원 입금했는데 환불 안해줘요 광주은행이에요 30분 전에 112에 신고는 했는데 그 다음에 뭐해요",
+    "expected": {
+      "kind": "investment",
+      "amountKRW": 4700000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "'30분 전' is when the victim called the police, not when the money was sent; Gwangju Bank named with unclear role, both banks null."
+  },
+  {
+    "id": "K20",
+    "language": "ko",
+    "split": "held",
+    "text": "밴드 투자모임에서 비상장주식 곧 상장한다고 해서 샀어요. 지난달 15일에 경남은행 계좌로 2천만원, 지난주에 대구은행 계좌로 1,500만원 보냈고 둘 다 국민에서 이체했습니다. 상장하면 3억 된다더니 알아보니 없는 회사였어요. 개인정보 넘긴건 없고 따로 깐 앱도 없어요",
+    "expected": {
+      "kind": "investment",
+      "amountKRW": 35000000,
+      "senderBankID": "kb",
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "no",
+      "sharedIdentity": "no"
+    },
+    "note": "Two transfers to two different receiving banks (Kyongnam and Daegu/iM), so receiver is null; promised 3억 and the date are distractors; both denials explicit."
+  },
+  {
+    "id": "K21",
+    "language": "ko",
+    "split": "dev",
+    "text": "당근에서 아이폰 산다고 65만원 먼저 입금했는데 판매자가 택배 보냈다 해놓고 차단했어요. 토스뱅크 1000-1234-5678 로 보냈고 조금 전이에요",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 650000,
+      "senderBankID": null,
+      "receiverBankID": "toss",
+      "receiverAccountDigits": "100012345678",
+      "minutesSinceTransfer": 0,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Simple second-hand trade; receiver bank and account stated; '조금 전' = 0."
+  },
+  {
+    "id": "K22",
+    "language": "ko",
+    "split": "held",
+    "text": "중고나라에서 유모차 사려는데 판매자가 안전결제로 하자면서 링크를 보내줬어요 들어가서 입금했는데 수수료가 포함 안됬다고 다시 보내래서 28만원을 두번 보냈네요.. 입금한 곳은 농협 352-0123-4567-83 이고 제 통장은 우체국입니다. 1시간 전쯤인데 환불해준다더니 연락두절",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 560000,
+      "senderBankID": "post",
+      "receiverBankID": "nh",
+      "receiverAccountDigits": "3520123456783",
+      "minutesSinceTransfer": 60,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Fake safe-payment link opened; same amount sent twice (28만 x 2); sender and receiver both stated; approximate '1시간 전쯤' labelled 60."
+  },
+  {
+    "id": "K23",
+    "language": "ko",
+    "split": "held",
+    "text": "콘서트 티켓 양도받기로 하고 22만원 보냈는데 먹튀당함. 어제 밤에 보냄. 상대 계좌 110-456-789012",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 220000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": "110456789012",
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Short ticket scam; account number without any bank name; '어제 밤' gives no minutes."
+  },
+  {
+    "id": "K24",
+    "language": "ko",
+    "split": "held",
+    "text": "자취방 구하다가 부동산 앱에서 본 원룸인데 집주인이라는 사람이 다른 사람도 보러온다고 가계약금 먼저 넣으면 잡아준다 해서 보증금 500에 월세 45짜리 방 가계약금으로 50만원 넣었어요. 11월 3일에 넣었고 그 뒤로 010-1234-5678 이 번호가 없는 번호래요. 집도 가보니까 다른 사람이 살고 있고요. 새마을금고에 전화해봤는데 본인이 직접 와야 한대요",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 500000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Fake landlord; deposit 500 and rent 45 are distractors next to the 50만원 sent; date and phone number distractors; MG named with unclear role, both banks null."
+  },
+  {
+    "id": "K25",
+    "language": "ko",
+    "split": "dev",
+    "text": "모르는 번호로 온 문자에 있는 링크를 눌렀는데 이상한 사이트가 떴다가 꺼졌어요. 돈은 아직 안 나갔는데 불안해서요 신한은행 쓰는데 뭘 해야하나요",
+    "expected": {
+      "kind": "unknown",
+      "amountKRW": null,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Link opened but no scam type and no money sent; Shinhan is the victim's bank but nothing left it, so sender stays null."
+  },
+  {
+    "id": "K26",
+    "language": "ko",
+    "split": "held",
+    "text": "사기당한거 같아요 아까 200만원 보냈는데 계좌 정지 어떻게 시켜요 급해요",
+    "expected": {
+      "kind": "unknown",
+      "amountKRW": 2000000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Amount only; kind and banks missing; '아까' is relative but does not convert exactly, so minutes is null."
+  },
+  {
+    "id": "E01",
+    "language": "en",
+    "split": "dev",
+    "text": "Hello, I am foreigner working in Ansan. Today man called me say he is prosecutor from Seoul and my bank account used for crime. He said I must send money to safe account for checking. I sent 3.2 million won from my Kookmin account to NH account 301-0123-4567-81. It was an hour ago. He also make me install some app for 'investigation'. Please help what can I do",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 3200000,
+      "senderBankID": "kb",
+      "receiverBankID": "nh",
+      "receiverAccountDigits": "3010123456781",
+      "minutesSinceTransfer": 60,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Non-native English baseline; '3.2 million won'; 'Kookmin' and 'NH' with clear roles; 'an hour ago' = 60."
+  },
+  {
+    "id": "E02",
+    "language": "en",
+    "split": "held",
+    "text": "Got a call from 02-1234-5678, a guy who said he was a detective at the Seoul Metropolitan Police, case number 2026-10482, saying someone opened an account in my name. He asked how much I have, I told him about 9 million won in total. He told me to move it to a 'protected' account. I only transferred 4,000,000 won before my wife stopped me. It went from my Shinhan account. I did not install anything and I never gave him my ARC number or passwords. This was at 3:40 pm today.",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 4000000,
+      "senderBankID": "shinhan",
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "no",
+      "sharedIdentity": "no"
+    },
+    "note": "Phone number, case number, balance (9 million) and clock time are all distractors; only 4,000,000 was sent; both denials explicit."
+  },
+  {
+    "id": "E03",
+    "language": "en",
+    "split": "dev",
+    "text": "A woman called saying she's from Hana Bank's fraud team and there was a suspicious payment on my card. She asked me to read the 6-digit code I got by text and my card number, and I did. Then she said to send KRW 850,000 to a 'verification account' and it would be returned in 10 minutes. I sent it half an hour ago, nothing came back. Was that really Hana??",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 850000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 30,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "yes"
+    },
+    "note": "Hana is only the impersonated bank, role unclear so both banks are null; '10 minutes' is a promise, the transfer was 'half an hour ago' = 30; 'KRW 850,000'."
+  },
+  {
+    "id": "E04",
+    "language": "en",
+    "split": "held",
+    "text": "im exchange student in seoul. yesterday a person who said he is from Financial Supervisory Service told me my account is frozen for money laundering and I have to hand over cash for inspection. I took out 5 million won and gave it to a man in a suit near Sinchon station. he gave me a paper with a stamp. now nobody answers the number. I also sent photo of my passport and ARC on KakaoTalk",
+    "expected": {
+      "kind": "impersonation",
+      "amountKRW": 5000000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "yes"
+    },
+    "note": "Cash handed over in person, no banks; 'yesterday' gives no minutes; passport and ARC photo count as ID photo."
+  },
+  {
+    "id": "E05",
+    "language": "en",
+    "split": "held",
+    "text": "I needed money for deposit so I answer a text about loan for foreigners, up to 20 million won, no guarantor. The agent said first I need to pay 500k won insurance fee, then loan come out same day. I sent 500k won to a Kbank account 100-123-456789 just now and he already ask more 700k for 'stamp tax'. Is it scam? I didn't send the second one.",
+    "expected": {
+      "kind": "loan",
+      "amountKRW": 500000,
+      "senderBankID": null,
+      "receiverBankID": "kbank",
+      "receiverAccountDigits": "100123456789",
+      "minutesSinceTransfer": 0,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "'500k won' sent; the 20 million loan size and the unpaid 700k are distractors; 'just now' = 0."
+  },
+  {
+    "id": "E06",
+    "language": "en",
+    "split": "dev",
+    "text": "Loan company called 'capital' something on Facebook. They approved 15,000,000 won but said my credit score is low so I must deposit first to prove I can repay. Paid 1.2 million won on Monday and another 800,000 won on Wednesday. Still no loan, and now they blocked me. They had me download their loan app from a link and upload my ARC photo. It was Woori Bank.",
+    "expected": {
+      "kind": "loan",
+      "amountKRW": 2000000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "yes"
+    },
+    "note": "Two payments in different formats (1.2 million + 800,000); approved loan size is a distractor; 'It was Woori Bank' has no clear role, both banks null."
+  },
+  {
+    "id": "E07",
+    "language": "en",
+    "split": "held",
+    "text": "My friend's KakaoTalk got hacked I think. 'She' messaged me that she's stuck and needs Google Play gift cards urgently, so I bought 4 cards of 150,000 won each at CU and sent her pictures of the codes. Then she asked for more and I called her real number - she had no idea. This was about 2 hours ago. I didn't click any links or install anything.",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": 600000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 120,
+      "maliciousApp": "no",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Gift cards need multiplication (4 x 150,000); 'CU' is the convenience store, not the credit union bank id; 'about 2 hours ago' labelled 120; explicit no on links and apps."
+  },
+  {
+    "id": "E08",
+    "language": "en",
+    "split": "held",
+    "text": "Scammer pretended to be my husband on Kakao (new number, 'phone broken') and asked me to pay his coworker urgently. Sent 1,300,000 KRW from my KakaoBank to a Kyongnam Bank account, 207-0012-345678. Last night around 11.",
+    "expected": {
+      "kind": "messenger",
+      "amountKRW": 1300000,
+      "senderBankID": "kakao",
+      "receiverBankID": "kyongnam",
+      "receiverAccountDigits": "2070012345678",
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "'Kakao' the messenger vs 'KakaoBank' the sender; '1,300,000 KRW'; 'last night around 11' gives no minutes."
+  },
+  {
+    "id": "E09",
+    "language": "en",
+    "split": "dev",
+    "text": "Met a girl on a language exchange app, after few weeks she showed me a crypto trading site with 'guaranteed 30% monthly'. I bought USDT on my exchange and sent 3,000 USDT to the wallet she gave me, 3 days ago. The site shows my balance as 5,400 USDT but withdrawal needs a 'tax' first. I logged in through the link she sent. No bank transfer was made to her directly.",
+    "expected": {
+      "kind": "investment",
+      "amountKRW": null,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 4320,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Crypto only, amount stated in USDT with no won value so amountKRW is null; 3,000 / 5,400 / 30% are distractors; link opened; '3 days ago' = 4320."
+  },
+  {
+    "id": "E10",
+    "language": "en",
+    "split": "held",
+    "text": "I joined a stock 'leading room' on Telegram run by a so-called professor. They made me install their trading app and told us to deposit to the 'institutional account'. I deposited 2 million won first, then 5 million won, then 10 million won, all to the same iM Bank account 508-10-1234567 from my SC First Bank account. The app showed 41 million won profit but I can't withdraw anything. Last transfer was on November 12.",
+    "expected": {
+      "kind": "investment",
+      "amountKRW": 17000000,
+      "senderBankID": "sc",
+      "receiverBankID": "im",
+      "receiverAccountDigits": "508101234567",
+      "minutesSinceTransfer": null,
+      "maliciousApp": "yes",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Three deposits to one account (2 + 5 + 10 million); the 41 million 'profit' is a distractor; 'SC First Bank' and 'iM Bank' naming; date gives no minutes."
+  },
+  {
+    "id": "E11",
+    "language": "en",
+    "split": "dev",
+    "text": "Bought a used MacBook on Karrot... seller asked for bank transfer before shipping. I sent 900,000 won 10 minutes ago to Shinhan 110-345-678901 and now the chat says the user doesn't exist. Can the account be frozen?",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 900000,
+      "senderBankID": null,
+      "receiverBankID": "shinhan",
+      "receiverAccountDigits": "110345678901",
+      "minutesSinceTransfer": 10,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Simple second-hand trade; receiver bank and account stated, sender not."
+  },
+  {
+    "id": "E12",
+    "language": "en",
+    "split": "held",
+    "text": "I ordered a winter coat from an online shop I found on Instagram, order no. 20261107-3391. They only accepted bank transfer, 189,000 won. Paid on 7 November, tracking number is fake and the site is gone now. Gwangju Bank told me to go to the police first. I didn't give them anything except my address and phone number.",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 189000,
+      "senderBankID": null,
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "no"
+    },
+    "note": "Order number and date are distractors (the order number looks like an account); Gwangju Bank named with unclear role, both banks null; identity sharing explicitly denied."
+  },
+  {
+    "id": "E13",
+    "language": "en",
+    "split": "held",
+    "text": "Please help. I found a one-room near Hongdae on a Facebook group for foreigners, rent 550,000 a month and deposit 5 million won. 'Landlord' said he is abroad and will send the door code after I pay first month and a holding deposit. So I paid 550,000 won and then 1 million won, both from my Toss Bank to his Jeonbuk Bank account. The house does not exist at that address. I sent him my passport photo for the contract too. It was 2 days ago.",
+    "expected": {
+      "kind": "goodsTrade",
+      "amountKRW": 1550000,
+      "senderBankID": "toss",
+      "receiverBankID": "jeonbuk",
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": 2880,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "yes"
+    },
+    "note": "Fake landlord; two transfers (550,000 + 1 million); the 5 million deposit was never paid; both banks stated but no account number; '2 days ago' = 2880."
+  },
+  {
+    "id": "E14",
+    "language": "en",
+    "split": "held",
+    "text": "hi i think i got scammed?? i sent money to someone i dont know and now they dont reply. it was from my IBK account. what should i do first",
+    "expected": {
+      "kind": "unknown",
+      "amountKRW": null,
+      "senderBankID": "ibk",
+      "receiverBankID": null,
+      "receiverAccountDigits": null,
+      "minutesSinceTransfer": null,
+      "maliciousApp": "unknown",
+      "sharedIdentity": "unknown"
+    },
+    "note": "Kind and amount missing; only the sender bank is stated."
+  }
+]

@@ -118,8 +118,8 @@ struct ReviewView: View {
       .accessibilityIdentifier("kindPicker")
       originNote(model.record.kind)
       Text(model.s(
-        "This decides the steps. Fraud by phone or message can use the payment freeze; a sale that never arrived usually cannot.",
-        "이 값에 따라 순서가 달라집니다. 전화·메시지 사기는 지급정지를 쓸 수 있고, 물건이 안 온 거래는 대개 쓸 수 없습니다."
+        "This decides the steps. Fraud by phone or message can use the payment freeze; a sale that never arrived goes through the police instead.",
+        "이 값에 따라 순서가 달라집니다. 전화·메시지 사기는 지급정지를 신청할 수 있고, 물건이 안 온 거래는 경찰 신고로 진행합니다."
       ))
       .font(.footnote)
       .foregroundStyle(Theme.soft)

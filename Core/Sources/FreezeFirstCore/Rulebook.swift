@@ -199,8 +199,12 @@ public struct Planner: Sendable {
               : (language == .ko ? "내 은행" : "your own bank")
             if let bank = banks.bank(id: id), let number = bank.verifiedHotline {
               let name = language == .ko ? bank.nameKo : bank.nameEn
+              // Only some banks state on their own site that the line is staffed at all hours.
+              let hours = bank.open24h == true
+                ? (language == .ko ? "24시간" : "open 24 hours")
+                : (language == .ko ? "안 받으면 바로 112" : "if no answer, call 112")
               calls.append(PlannedCall(
-                label: "\(name) (\(role))", number: number,
+                label: "\(name) (\(role)) · \(hours)", number: number,
                 sourceNote: "\(bank.hotlineSource ?? "") · \(bank.verifiedOn ?? "")"
               ))
             } else {

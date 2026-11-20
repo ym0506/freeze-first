@@ -81,9 +81,11 @@ struct StatementView: View {
               .frame(minHeight: 260)
               .scrollContentBackground(.hidden)
               .accessibilityIdentifier("statementEditor")
-            Text(model.s("Account and phone numbers were put back on this phone after the draft was written.",
-                         "계좌번호와 전화번호는 초안이 온 뒤 이 폰에서 다시 채워 넣었습니다."))
-              .font(.caption2).foregroundStyle(Theme.soft)
+            if model.statement.engine == .cloud {
+              Text(model.s("Account and phone numbers were put back on this phone after the draft came back.",
+                           "계좌번호와 전화번호는 초안이 온 뒤 이 폰에서 다시 채워 넣었습니다."))
+                .font(.caption2).foregroundStyle(Theme.soft)
+            }
           }
         }
       }
@@ -93,6 +95,11 @@ struct StatementView: View {
     .navigationTitle(model.s("Written statement", "경위서"))
     .navigationBarTitleDisplayMode(.inline)
     .scrollDismissesKeyboard(.interactively)
+    .onAppear {
+      #if DEBUG
+        if model.arguments.contains("-demoCloud") { allowCloud = true }
+      #endif
+    }
   }
 }
 

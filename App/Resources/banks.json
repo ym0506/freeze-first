@@ -1,24 +1,273 @@
 {
-  "version": "draft",
+  "version": "KR-2026-11-20",
   "banks": [
-    {"id": "kb", "nameKo": "KB국민은행", "nameEn": "KB Kookmin Bank", "aliases": ["KB국민은행", "국민은행", "국민", "KB", "kookmin"]},
-    {"id": "shinhan", "nameKo": "신한은행", "nameEn": "Shinhan Bank", "aliases": ["신한은행", "신한", "shinhan"]},
-    {"id": "hana", "nameKo": "하나은행", "nameEn": "Hana Bank", "aliases": ["하나은행", "하나", "hana", "KEB"]},
-    {"id": "woori", "nameKo": "우리은행", "nameEn": "Woori Bank", "aliases": ["우리은행", "woori"]},
-    {"id": "nh", "nameKo": "NH농협은행", "nameEn": "NH NongHyup Bank", "aliases": ["NH농협은행", "농협은행", "농협", "NH", "nonghyup"]},
-    {"id": "ibk", "nameKo": "IBK기업은행", "nameEn": "IBK Industrial Bank of Korea", "aliases": ["IBK기업은행", "기업은행", "IBK"]},
-    {"id": "sc", "nameKo": "SC제일은행", "nameEn": "Standard Chartered Korea", "aliases": ["SC제일은행", "제일은행", "SC제일", "standard chartered"]},
-    {"id": "kakao", "nameKo": "카카오뱅크", "nameEn": "KakaoBank", "aliases": ["카카오뱅크", "카뱅", "kakaobank", "kakao bank"]},
-    {"id": "toss", "nameKo": "토스뱅크", "nameEn": "Toss Bank", "aliases": ["토스뱅크", "토뱅", "toss bank", "tossbank"]},
-    {"id": "kbank", "nameKo": "케이뱅크", "nameEn": "K bank", "aliases": ["케이뱅크", "케뱅", "k bank", "kbank"]},
-    {"id": "post", "nameKo": "우체국예금", "nameEn": "Korea Post", "aliases": ["우체국예금", "우체국", "korea post", "post office"]},
-    {"id": "mg", "nameKo": "새마을금고", "nameEn": "MG Community Credit Cooperatives", "aliases": ["새마을금고", "MG새마을금고", "saemaul"]},
-    {"id": "cu", "nameKo": "신협", "nameEn": "Shinhyup (Credit Union)", "aliases": ["신협", "신용협동조합", "shinhyup", "credit union"]},
-    {"id": "suhyup", "nameKo": "Sh수협은행", "nameEn": "Suhyup Bank", "aliases": ["Sh수협은행", "수협은행", "수협", "suhyup"]},
-    {"id": "busan", "nameKo": "BNK부산은행", "nameEn": "BNK Busan Bank", "aliases": ["BNK부산은행", "부산은행", "busan bank"]},
-    {"id": "im", "nameKo": "iM뱅크", "nameEn": "iM Bank", "aliases": ["iM뱅크", "아이엠뱅크", "대구은행", "im bank", "daegu bank"]},
-    {"id": "kyongnam", "nameKo": "BNK경남은행", "nameEn": "BNK Kyongnam Bank", "aliases": ["BNK경남은행", "경남은행", "kyongnam"]},
-    {"id": "gwangju", "nameKo": "광주은행", "nameEn": "Kwangju Bank", "aliases": ["광주은행", "kwangju bank", "gwangju bank"]},
-    {"id": "jeonbuk", "nameKo": "전북은행", "nameEn": "Jeonbuk Bank", "aliases": ["전북은행", "jeonbuk"]}
+    {
+      "id": "kb",
+      "nameKo": "KB국민은행",
+      "nameEn": "KB Kookmin Bank",
+      "aliases": [
+        "KB국민은행",
+        "국민은행",
+        "국민",
+        "KB",
+        "kookmin"
+      ],
+      "hotline": "1588-9999",
+      "hotlineSource": "https://obank.kbstar.com/quics?page=C019933&QSL=F",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "shinhan",
+      "nameKo": "신한은행",
+      "nameEn": "Shinhan Bank",
+      "aliases": [
+        "신한은행",
+        "신한",
+        "shinhan"
+      ],
+      "hotline": "1599-8000",
+      "hotlineSource": "https://www.shinhan.com/hpe/index.jsp#050701000000",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "hana",
+      "nameKo": "하나은행",
+      "nameEn": "Hana Bank",
+      "aliases": [
+        "하나은행",
+        "하나",
+        "hana",
+        "KEB"
+      ],
+      "hotline": "1599-1111",
+      "hotlineSource": "https://www.kebhana.com/cont/customer/customer05/customer0501/index.jsp",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "woori",
+      "nameKo": "우리은행",
+      "nameEn": "Woori Bank",
+      "aliases": [
+        "우리은행",
+        "woori"
+      ],
+      "hotline": "1588-5000",
+      "hotlineSource": "https://spot.wooribank.com/pot/Dream?withyou=CQACR0001",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "nh",
+      "nameKo": "NH농협은행",
+      "nameEn": "NH NongHyup Bank",
+      "aliases": [
+        "NH농협은행",
+        "농협은행",
+        "농협",
+        "NH",
+        "nonghyup"
+      ],
+      "hotline": "1661-3000",
+      "hotlineSource": "https://banking.nonghyup.com/nhbank.html",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "ibk",
+      "nameKo": "IBK기업은행",
+      "nameEn": "IBK Industrial Bank of Korea",
+      "aliases": [
+        "IBK기업은행",
+        "기업은행",
+        "IBK"
+      ],
+      "hotline": "1566-2566",
+      "hotlineSource": "https://www.ibk.co.kr/customer/loss/phone.jsp",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "sc",
+      "nameKo": "SC제일은행",
+      "nameEn": "Standard Chartered Korea",
+      "aliases": [
+        "SC제일은행",
+        "제일은행",
+        "SC제일",
+        "standard chartered"
+      ],
+      "hotline": "1588-1599",
+      "hotlineSource": "https://www.standardchartered.co.kr/np/kr/cm/cc/ContactCenterInfo.jsp",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "kakao",
+      "nameKo": "카카오뱅크",
+      "nameEn": "KakaoBank",
+      "aliases": [
+        "카카오뱅크",
+        "카뱅",
+        "kakaobank",
+        "kakao bank"
+      ],
+      "hotline": "1599-8888",
+      "hotlineSource": "https://www.kakaobank.com/view/customer",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "toss",
+      "nameKo": "토스뱅크",
+      "nameEn": "Toss Bank",
+      "aliases": [
+        "토스뱅크",
+        "토뱅",
+        "toss bank",
+        "tossbank"
+      ],
+      "hotline": "1661-7654",
+      "hotlineSource": "https://www.tossbank.com/",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "kbank",
+      "nameKo": "케이뱅크",
+      "nameEn": "K bank",
+      "aliases": [
+        "케이뱅크",
+        "케뱅",
+        "k bank",
+        "kbank"
+      ],
+      "hotline": "1522-1000",
+      "hotlineSource": "https://www.kbanknow.com/web/customer/faq/list",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "post",
+      "nameKo": "우체국예금",
+      "nameEn": "Korea Post",
+      "aliases": [
+        "우체국예금",
+        "우체국",
+        "korea post",
+        "post office"
+      ],
+      "hotline": "1588-1900",
+      "hotlineSource": "https://www.epostbank.go.kr/ENDMDM0000.do",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "mg",
+      "nameKo": "새마을금고",
+      "nameEn": "MG Community Credit Cooperatives",
+      "aliases": [
+        "새마을금고",
+        "MG새마을금고",
+        "saemaul"
+      ],
+      "hotline": "1599-9000",
+      "hotlineSource": "https://www.kfcc.co.kr/customer/customerservice.do",
+      "verifiedOn": "2026-11-20",
+      "open24h": true
+    },
+    {
+      "id": "cu",
+      "nameKo": "신협",
+      "nameEn": "Shinhyup (Credit Union)",
+      "aliases": [
+        "신협",
+        "신용협동조합",
+        "shinhyup",
+        "credit union"
+      ],
+      "hotline": "1566-6000",
+      "hotlineSource": "https://www.cu.co.kr/cu/main.do",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "suhyup",
+      "nameKo": "Sh수협은행",
+      "nameEn": "Suhyup Bank",
+      "aliases": [
+        "Sh수협은행",
+        "수협은행",
+        "수협",
+        "suhyup"
+      ],
+      "hotline": "1588-1515",
+      "hotlineSource": "https://www.suhyup-bank.com/",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "busan",
+      "nameKo": "BNK부산은행",
+      "nameEn": "BNK Busan Bank",
+      "aliases": [
+        "BNK부산은행",
+        "부산은행",
+        "busan bank"
+      ],
+      "hotline": "1588-6200",
+      "hotlineSource": "https://www.busanbank.co.kr/ib20/mnu/BHP00001",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "im",
+      "nameKo": "iM뱅크",
+      "nameEn": "iM Bank",
+      "aliases": [
+        "iM뱅크",
+        "아이엠뱅크",
+        "대구은행",
+        "im bank",
+        "daegu bank"
+      ],
+      "hotline": "1588-5050",
+      "hotlineSource": "https://www.imbank.co.kr/dgb_ebz_main.jsp",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "kyongnam",
+      "nameKo": "BNK경남은행",
+      "nameEn": "BNK Kyongnam Bank",
+      "aliases": [
+        "BNK경남은행",
+        "경남은행",
+        "kyongnam"
+      ],
+      "hotline": "1600-8585",
+      "hotlineSource": "https://www.knbank.co.kr/ib20/mnu/BHP000000000001",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "gwangju",
+      "nameKo": "광주은행",
+      "nameEn": "Kwangju Bank",
+      "aliases": [
+        "광주은행",
+        "kwangju bank",
+        "gwangju bank"
+      ],
+      "hotline": "1588-3388",
+      "hotlineSource": "https://pib.kjbank.com/ib20/mnu/BPB0000000001",
+      "verifiedOn": "2026-11-20"
+    },
+    {
+      "id": "jeonbuk",
+      "nameKo": "전북은행",
+      "nameEn": "Jeonbuk Bank",
+      "aliases": [
+        "전북은행",
+        "jeonbuk"
+      ],
+      "hotline": "1588-4477",
+      "hotlineSource": "https://www.jbbank.co.kr/",
+      "verifiedOn": "2026-11-20"
+    }
   ]
 }
