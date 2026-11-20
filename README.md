@@ -96,7 +96,23 @@ This also fits Apple's acceptable-use terms for the on-device model, which do no
 unsupervised decisions in legal or financial matters: the model reads and rewrites, and a
 person confirms.
 
-<!-- EVAL -->
+## Measured so far
+
+26 fictional accounts the code was not tuned on, 8 fields each (208 fields). A wrong value
+is counted apart from a missing one, because a wrong value is the worse outcome.
+
+| | Correct | Missing | Wrong |
+|---|---|---|---|
+| Pattern code only, no model | 129 | 76 | 3 |
+| Cloud model (`gemini-3.5-flash-lite`, masked text) | 193 | 9 | 6 |
+| On-device model | not yet run | | |
+
+Four of the six wrong cloud values are a bank placed on the wrong side (sent from or sent
+to) where the text does not settle it. The check confirms that the bank is named in your
+text; it cannot confirm the side, which is why the review screen shows the quote and lets
+you change it. Method, raw results and what went wrong along the way are in
+[docs/EVAL_LOG.md](docs/EVAL_LOG.md).
+
 
 ## Run it
 

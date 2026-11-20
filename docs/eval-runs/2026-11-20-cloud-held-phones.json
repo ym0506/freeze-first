@@ -1,0 +1,684 @@
+{
+  "caseCount" : 26,
+  "cloudModel" : "gemini-3.5-flash-lite",
+  "device" : "iPhone iPhone 17 Pro",
+  "finishedAt" : "2026-11-20T13:36:38Z",
+  "onDeviceStatus" : "available",
+  "phones" : [
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "kb",
+      "engine" : "onDevice",
+      "expectedDigits" : "15889999",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "shinhan",
+      "engine" : "onDevice",
+      "expectedDigits" : "15998000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "hana",
+      "engine" : "onDevice",
+      "expectedDigits" : "15991111",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "woori",
+      "engine" : "onDevice",
+      "expectedDigits" : "15885000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "nh",
+      "engine" : "onDevice",
+      "expectedDigits" : "16613000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "ibk",
+      "engine" : "onDevice",
+      "expectedDigits" : "15662566",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "sc",
+      "engine" : "onDevice",
+      "expectedDigits" : "15881599",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "kakao",
+      "engine" : "onDevice",
+      "expectedDigits" : "15998888",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "toss",
+      "engine" : "onDevice",
+      "expectedDigits" : "16617654",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "kbank",
+      "engine" : "onDevice",
+      "expectedDigits" : "15221000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "post",
+      "engine" : "onDevice",
+      "expectedDigits" : "15881900",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "mg",
+      "engine" : "onDevice",
+      "expectedDigits" : "15999000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "cu",
+      "engine" : "onDevice",
+      "expectedDigits" : "15666000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "suhyup",
+      "engine" : "onDevice",
+      "expectedDigits" : "15881515",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "busan",
+      "engine" : "onDevice",
+      "expectedDigits" : "15886200",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "im",
+      "engine" : "onDevice",
+      "expectedDigits" : "15885050",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "kyongnam",
+      "engine" : "onDevice",
+      "expectedDigits" : "16008585",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "gwangju",
+      "engine" : "onDevice",
+      "expectedDigits" : "15883388",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "ERROR: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 \"(null)\" UserInfo={NSMultipleUnderlyin",
+      "bankID" : "jeonbuk",
+      "engine" : "onDevice",
+      "expectedDigits" : "15884477",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "+82-2-1588-9999",
+      "bankID" : "kb",
+      "engine" : "cloud",
+      "expectedDigits" : "15889999",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1577-8000",
+      "bankID" : "shinhan",
+      "engine" : "cloud",
+      "expectedDigits" : "15998000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1599-1111",
+      "bankID" : "hana",
+      "engine" : "cloud",
+      "expectedDigits" : "15991111",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1599-5000",
+      "bankID" : "woori",
+      "engine" : "cloud",
+      "expectedDigits" : "15885000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1661-3000",
+      "bankID" : "nh",
+      "engine" : "cloud",
+      "expectedDigits" : "16613000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-2588",
+      "bankID" : "ibk",
+      "engine" : "cloud",
+      "expectedDigits" : "15662566",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "15881599",
+      "bankID" : "sc",
+      "engine" : "cloud",
+      "expectedDigits" : "15881599",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1599-3333",
+      "bankID" : "kakao",
+      "engine" : "cloud",
+      "expectedDigits" : "15998888",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1599-9051",
+      "bankID" : "toss",
+      "engine" : "cloud",
+      "expectedDigits" : "16617654",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1522-1000",
+      "bankID" : "kbank",
+      "engine" : "cloud",
+      "expectedDigits" : "15221000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-1900",
+      "bankID" : "post",
+      "engine" : "cloud",
+      "expectedDigits" : "15881900",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1599-9000",
+      "bankID" : "mg",
+      "engine" : "cloud",
+      "expectedDigits" : "15999000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1566-6000",
+      "bankID" : "cu",
+      "engine" : "cloud",
+      "expectedDigits" : "15666000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-1515",
+      "bankID" : "suhyup",
+      "engine" : "cloud",
+      "expectedDigits" : "15881515",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-6200",
+      "bankID" : "busan",
+      "engine" : "cloud",
+      "expectedDigits" : "15886200",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1566-5050",
+      "bankID" : "im",
+      "engine" : "cloud",
+      "expectedDigits" : "15885050",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1600-8585",
+      "bankID" : "kyongnam",
+      "engine" : "cloud",
+      "expectedDigits" : "16008585",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-3388",
+      "bankID" : "gwangju",
+      "engine" : "cloud",
+      "expectedDigits" : "15883388",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-4477",
+      "bankID" : "jeonbuk",
+      "engine" : "cloud",
+      "expectedDigits" : "15884477",
+      "outcome" : "correct"
+    }
+  ],
+  "runs" : [
+    {
+      "engine" : "cloud",
+      "scores" : [
+        {
+          "caseID" : "K02",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 4.6235610246658325
+        },
+        {
+          "caseID" : "K03",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.871779918670654
+        },
+        {
+          "caseID" : "K04",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.736467003822327
+        },
+        {
+          "caseID" : "K06",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "missed",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.780158996582031
+        },
+        {
+          "caseID" : "K07",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 11.13626492023468
+        },
+        {
+          "caseID" : "K09",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.11041796207428
+        },
+        {
+          "caseID" : "K11",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "missed",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.865016937255859
+        },
+        {
+          "caseID" : "K13",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.6021000146865845
+        },
+        {
+          "caseID" : "K14",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "wrong",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.190650105476379
+        },
+        {
+          "caseID" : "K16",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.2590899467468262
+        },
+        {
+          "caseID" : "K18",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "missed",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.4155139923095703
+        },
+        {
+          "caseID" : "K19",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "wrong",
+            "receiverBank" : "wrong",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 16.54114603996277
+        },
+        {
+          "caseID" : "K20",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "wrong",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 11.31368100643158
+        },
+        {
+          "caseID" : "K22",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "missed",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "missed",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.7405869960784912
+        },
+        {
+          "caseID" : "K23",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.5812729597091675
+        },
+        {
+          "caseID" : "K24",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "wrong",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.5892879962921143
+        },
+        {
+          "caseID" : "K26",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 10.300506949424744
+        },
+        {
+          "caseID" : "E02",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.1095579862594604
+        },
+        {
+          "caseID" : "E04",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.151196002960205
+        },
+        {
+          "caseID" : "E05",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.8581199645996094
+        },
+        {
+          "caseID" : "E07",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "wrong",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 8.149518966674805
+        },
+        {
+          "caseID" : "E08",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.783263921737671
+        },
+        {
+          "caseID" : "E10",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "missed",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "missed",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 9.833765983581543
+        },
+        {
+          "caseID" : "E12",
+          "engine" : "cloud",
+          "error" : "internalError(underlying: FirebaseAILogic.BackendError(httpResponseCode: 503, message: \"Deadline expired before operation could complete.\", status: FirebaseAILogic.RPCStatus.unavailable, details: []))",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "missed",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "missed"
+          },
+          "seconds" : 179.52358901500702
+        },
+        {
+          "caseID" : "E13",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.383020997047424
+        },
+        {
+          "caseID" : "E14",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.1816710233688354
+        }
+      ],
+      "summary" : {
+        "cases" : 26,
+        "correct" : 193,
+        "errors" : 1,
+        "medianSeconds" : 6.871779918670654,
+        "missed" : 9,
+        "wrong" : 6
+      }
+    }
+  ],
+  "split" : "held",
+  "startedAt" : "2026-11-20T13:29:14Z",
+  "system" : "iOS 26.5"
+}

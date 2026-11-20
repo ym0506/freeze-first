@@ -54,11 +54,64 @@ K19 (time). The cause has not changed: with no model, when the text holds exactl
 amount or one relative time, code takes it, and in these accounts that one value is not the
 answer. They are left as they are, as an honest floor.
 
+## 2026-11-20 (night) — first runs with a cloud model
+
+Firebase project created, App Check enforced, debug provider in the iOS 26.5 simulator
+(iPhone 17 Pro). Cloud model `gemini-3.5-flash-lite` through Firebase AI Logic, no-cost
+tier. The text sent was masked first, as in the app. Raw results are in `docs/eval-runs/`.
+
+What happened before any model answered:
+
+- `gemini-3.8-flash`, the first default, answered nothing. Its no-cost limit was 20
+  requests a day and failed requests counted. The default is now the model measured here.
+- The first cloud request after each launch was refused with "Firebase App Check token is
+  invalid"; the next one passed. The app now sends the same request once more after a
+  short wait.
+
+A first dev run (commit 49c4135 plus the retry) scored 108 / 112 with 2 wrong. One wrong
+value was an amount: the account described two transfers and the model quoted one of
+them, which the check accepted because the text does state that amount. The model may
+now quote each further amount and code adds them up (three new tests, 56 in all). That
+change was made from the dev cases only, before the held cases were run with a model.
+
+Commit fe33eeb, `-runEval cloud -evalSplit dev` then `-runEval cloud,phones -evalSplit held`:
+
+| Split | Cases | Correct | Missed | Wrong | Errors | Median time |
+|---|---|---|---|---|---|---|
+| dev | 14 | 109 / 112 | 0 | 3 | 0 | 1.7 s |
+| held | 26 | 193 / 208 | 9 | 6 | 1 | 6.9 s |
+
+Against pattern code alone on the same held cases (129 / 208, 3 wrong), the model fills 64
+more fields. The kind of fraud goes from 2 of 26 to 25 of 26.
+
+The wrong values, which is what matters most:
+
+- Bank side, 4 of the 6 held and all 3 dev. The model quotes a bank that is in the text
+  and assigns it to the sending or the receiving side where the answer key says the text
+  does not settle it ("케이뱅크인데 돌려받을수 있나요"). The check confirms the bank is
+  named; it cannot confirm the side. Not fixed. The review screen shows the quote and the
+  person can change the side.
+- K19 (time) and E07 (amount) are wrong with and without a model.
+
+One held request failed with a 503 after 180 seconds and was scored as the app would
+then behave (pattern code only). Times on the no-cost tier varied from about 1 second to
+that timeout.
+
+### Phone numbers from memory: not usable as it stands
+
+Asked for each bank's fraud-report number, the cloud model gave the number in the app's
+table for 13 of 19 banks and a different number for 6. A different number is not
+necessarily a wrong one: several of the six look like the same bank's general customer
+line rather than its fraud line, and that has not been checked. Until each of the six is
+checked against the bank's own page, no claim is made from this comparison.
+
 ## Not yet run
 
-- On-device model (Apple Foundation Models through Firebase AI Logic).
-- Cloud model (Gemini through Firebase AI Logic).
-- Phone numbers stated from memory by each model, compared with the bank table.
+- On-device model (Apple Foundation Models through Firebase AI Logic). In the simulator
+  the model reported itself available while Apple Intelligence was off on the host Mac,
+  and every request failed (`ModelManagerError` 1026). No on-device answer has been
+  produced yet, so there are no on-device numbers.
+- The on-device half of the phone-number comparison, for the same reason.
 
-These need a device with Apple Intelligence switched on and a Firebase project. The runner
-is in the app (`App/Eval/EvalView.swift`).
+These need a Mac or an iPhone with Apple Intelligence switched on. The runner is in the
+app (`App/Eval/EvalView.swift`).

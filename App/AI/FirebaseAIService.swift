@@ -50,7 +50,9 @@ struct IncidentDraftG {
 
 /// All inference in the app, through Firebase AI Logic.
 final class FirebaseAIService: AIService, @unchecked Sendable {
-  static let defaultCloudModel = "gemini-3.8-flash"
+  /// The model the measurements in docs/EVAL_LOG.md were run with. On the no-cost
+  /// tier `gemini-3.8-flash` allowed 20 requests a day when this was written.
+  static let defaultCloudModel = "gemini-3.5-flash-lite"
   private static let onDeviceModelVersion = "apple-foundation-models-system-language-model"
 
   private let ai: FirebaseAI

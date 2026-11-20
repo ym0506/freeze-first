@@ -14,7 +14,9 @@ free tier.
    `GoogleService-Info.plist` and save it as `App/Resources/GoogleService-Info.plist`.
    The file is ignored by git. Without it the app still builds and runs, with no model.
 4. Optional: in **Remote Config** add a string parameter `cloud_model_name`
-   (default in code: `gemini-3.8-flash`) to change the cloud model without an app update.
+   (default in code: `gemini-3.5-flash-lite`) to change the cloud model without an app update.
+   On the no-cost tier each model has its own daily request limit; `gemini-3.8-flash`
+   allowed 20 requests a day on 20 November 2026, which is too few for the test run.
 
 ## 2. Build and run
 
