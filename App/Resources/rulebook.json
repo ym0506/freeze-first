@@ -1,0 +1,13 @@
+{
+  "version": "draft-placeholder",
+  "jurisdiction": "KR",
+  "disclaimer": {"en": "Information only, not legal advice.", "ko": "안내용이며 법률 자문이 아닙니다."},
+  "holidays": [],
+  "holidaysSource": null,
+  "sources": [
+    {"id": "placeholder", "title": "placeholder", "url": "https://example.invalid", "quote": "placeholder", "verifiedOn": "2026-11-20", "status": "secondary"}
+  ],
+  "steps": [
+    {"id": "freeze", "order": 20, "when": null, "title": {"en": "Ask for a payment freeze", "ko": "지급정지 요청"}, "body": {"en": "placeholder", "ko": "placeholder"}, "calls": [{"target": "receiverBank", "number": null, "label": null}, {"target": "fixed", "number": "112", "label": {"en": "Police", "ko": "경찰"}}], "script": "freezeRequest", "deadline": null, "sourceIDs": ["placeholder"], "links": null}
+  ]
+}

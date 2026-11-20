@@ -1,0 +1,76 @@
+import Foundation
+
+/// Checks on text a model wrote, before the app shows it.
+public enum Guards {
+  private static let digitRun = try! NSRegularExpression(pattern: #"[0-9][0-9,.\-]*[0-9]|[0-9]"#)
+
+  /// Digit sequences in `text`, with separators removed ("3,200,000" → "3200000").
+  public static func numbers(in text: String) -> Set<String> {
+    let ns = text as NSString
+    var out = Set<String>()
+    for m in digitRun.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+      let digits = ns.substring(with: m.range).filter(\.isNumber)
+      if !digits.isEmpty { out.insert(digits) }
+    }
+    return out
+  }
+
+  /// Numbers that appear in `output` but nowhere in `source`.
+  /// A rewrite or a drafted statement must not introduce any: no new amounts,
+  /// dates, deadlines or phone numbers.
+  public static func inventedNumbers(in output: String, source: String) -> [String] {
+    let allowed = numbers(in: source)
+    return numbers(in: output)
+      .filter { n in !allowed.contains(n) && !allowed.contains { $0.contains(n) && n.count >= 3 } }
+      .sorted()
+  }
+
+  /// Placeholders such as "[ACCOUNT-1]" that the model dropped or altered.
+  public static func missingPlaceholders(in output: String, expected: [String]) -> [String] {
+    expected.filter { !output.contains($0) }.sorted()
+  }
+
+  /// A rough upper bound on tokens, to keep on-device requests under the limit.
+  /// Hangul and other non-ASCII characters are counted as one token each.
+  public static func roughTokens(_ text: String) -> Int {
+    var ascii = 0
+    var other = 0
+    for u in text.unicodeScalars {
+      if u.isASCII { ascii += 1 } else { other += 1 }
+    }
+    return other + (ascii + 2) / 3
+  }
+}
+
+/// One line in the "what left this device" list.
+public struct LedgerEntry: Codable, Equatable, Sendable, Identifiable {
+  public enum Purpose: String, Codable, Sendable {
+    case readAccount, explainStep, draftStatement
+  }
+
+  public let id: UUID
+  public let date: Date
+  public let purpose: Purpose
+  public let engine: Engine
+  /// True when the request contained nothing the person wrote.
+  public let publicTextOnly: Bool
+  /// Characters sent off the device (0 for on-device work).
+  public let charactersSent: Int
+  /// What was hidden before sending, e.g. ["account": 1].
+  public let masked: [String: Int]
+  public let note: String
+
+  public init(
+    id: UUID = UUID(), date: Date, purpose: Purpose, engine: Engine,
+    publicTextOnly: Bool, charactersSent: Int, masked: [String: Int] = [:], note: String = ""
+  ) {
+    self.id = id
+    self.date = date
+    self.purpose = purpose
+    self.engine = engine
+    self.publicTextOnly = publicTextOnly
+    self.charactersSent = charactersSent
+    self.masked = masked
+    self.note = note
+  }
+}

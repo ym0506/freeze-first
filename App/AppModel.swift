@@ -1,0 +1,381 @@
+import Foundation
+import FreezeFirstCore
+import SwiftUI
+
+enum Route: Hashable {
+  case review, plan, statement, ledger, sources
+  #if DEBUG
+    case eval
+  #endif
+}
+
+struct Explanation: Equatable {
+  var text: String?
+  var engine: Engine = .none
+  var rejected: [String] = []
+  var failed: String?
+  var loading = false
+}
+
+struct StatementState: Equatable {
+  var text = ""
+  var engine: Engine = .none
+  var warnings: [String] = []
+  var loading = false
+  var failed: String?
+}
+
+/// What is saved on the device so the person can come back over the next days.
+private struct Snapshot: Codable {
+  var language: AppLanguage
+  var account: String
+  var record: IncidentRecord
+  var hasRecord: Bool
+  var readEngine: Engine
+  var doneSteps: [String]
+  var planMadeAt: Date?
+  var ledger: [LedgerEntry]
+  var statement: String
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+  let ai: AIService
+  let banks: BankDirectory
+  let rulebook: Rulebook
+  let verifier: Verifier
+  let planner: Planner
+  let arguments: [String]
+
+  @Published var path: [Route] = []
+  @Published var language: AppLanguage = .en { didSet { save() } }
+  @Published var account = "" { didSet { save() } }
+  @Published var record = IncidentRecord() { didSet { save() } }
+  @Published var hasRecord = false
+  @Published var readEngine: Engine = .none
+  @Published var isReading = false
+  @Published var readNotice: String?
+  @Published var pendingMask: MaskResult?
+  @Published var doneSteps: Set<String> = [] { didSet { save() } }
+  @Published var planMadeAt: Date?
+  @Published var ledger: [LedgerEntry] = []
+  @Published var explanations: [String: Explanation] = [:]
+  @Published var statement = StatementState()
+
+  init(ai: AIService, arguments: [String] = []) {
+    self.ai = ai
+    self.arguments = arguments
+    banks = Self.loadResource("banks", BankDirectory.load)
+    rulebook = Self.loadResource("rulebook", Rulebook.load)
+    verifier = Verifier(banks: banks)
+    planner = Planner(rulebook: rulebook, banks: banks)
+    if arguments.contains("-fresh") { try? FileManager.default.removeItem(at: Self.storeURL) }
+    restore()
+    if let i = arguments.firstIndex(of: "-lang"), arguments.indices.contains(i + 1),
+       let l = AppLanguage(rawValue: arguments[i + 1]) {
+      language = l
+    }
+  }
+
+  private static func loadResource<T>(_ name: String, _ decode: (Data) throws -> T) -> T {
+    guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+          let data = try? Data(contentsOf: url), let value = try? decode(data) else {
+      fatalError("Bundled \(name).json is missing or invalid")
+    }
+    return value
+  }
+
+  /// Picks the string for the current language.
+  func s(_ en: String, _ ko: String) -> String { language == .ko ? ko : en }
+
+  // MARK: Reading the account (private lane)
+
+  var canRead: Bool {
+    account.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10 && !isReading
+  }
+
+  func read() async {
+    guard canRead else { return }
+    isReading = true
+    readNotice = nil
+    defer { isReading = false }
+    let text = account
+    let status = ai.onDeviceStatus
+    if status == .available {
+      do {
+        let draft = try await ai.readOnDevice(text)
+        record = verifier.verify(draft, against: text)
+        readEngine = .onDevice
+        log(.readAccount, engine: .onDevice, publicOnly: false, sent: 0)
+        finishRead()
+        return
+      } catch {
+        readNotice = s(
+          "The on-device model could not read this text. Values below were found by pattern only.",
+          "기기 안 모델이 이 글을 읽지 못했습니다. 아래 값은 패턴으로만 찾은 것입니다."
+        )
+      }
+    } else {
+      readNotice = notice(for: status)
+    }
+    record = verifier.codeOnly(text)
+    readEngine = .none
+    finishRead()
+  }
+
+  private func finishRead() {
+    hasRecord = true
+    planMadeAt = nil
+    doneSteps = []
+    statement = StatementState()
+    explanations = [:]
+    save()
+    if path.last != .review { path.append(.review) }
+  }
+
+  private func notice(for status: OnDeviceStatus) -> String {
+    switch status {
+    case .available: return ""
+    case .notEnabled:
+      return s(
+        "Apple Intelligence is off on this device, so nothing was read by a model. Values below were found by pattern only.",
+        "이 기기는 Apple Intelligence가 꺼져 있어 모델이 읽지 않았습니다. 아래 값은 패턴으로만 찾은 것입니다."
+      )
+    case .notReady:
+      return s(
+        "The on-device model is still downloading. Values below were found by pattern only.",
+        "기기 안 모델을 아직 내려받는 중입니다. 아래 값은 패턴으로만 찾은 것입니다."
+      )
+    case .notEligible:
+      return s(
+        "This device cannot run the on-device model. Values below were found by pattern only.",
+        "이 기기는 기기 안 모델을 쓸 수 없습니다. 아래 값은 패턴으로만 찾은 것입니다."
+      )
+    case .notConfigured:
+      return s(
+        "This build has no Firebase configuration, so no model is available. Values below were found by pattern only.",
+        "이 빌드에는 Firebase 설정이 없어 모델을 쓸 수 없습니다. 아래 값은 패턴으로만 찾은 것입니다."
+      )
+    }
+  }
+
+  /// Step one of a cloud read: show the person exactly what would be sent.
+  func prepareCloudRead() {
+    pendingMask = Masker.mask(account)
+  }
+
+  /// Step two, only after the person agreed on the consent sheet.
+  func readInCloud() async {
+    guard let mask = pendingMask else { return }
+    pendingMask = nil
+    isReading = true
+    defer { isReading = false }
+    do {
+      var draft = try await ai.readInCloud(mask.masked)
+      // Quotes come back with placeholders; put the real numbers back before checking them.
+      draft.amountQuote = Masker.restore(draft.amountQuote, using: mask.table)
+      draft.kindQuote = Masker.restore(draft.kindQuote, using: mask.table)
+      draft.senderBankQuote = Masker.restore(draft.senderBankQuote, using: mask.table)
+      draft.receiverBankQuote = Masker.restore(draft.receiverBankQuote, using: mask.table)
+      draft.whenQuote = Masker.restore(draft.whenQuote, using: mask.table)
+      draft.maliciousAppQuote = Masker.restore(draft.maliciousAppQuote, using: mask.table)
+      draft.sharedIdentityQuote = Masker.restore(draft.sharedIdentityQuote, using: mask.table)
+      record = verifier.verify(draft, against: account)
+      readEngine = .cloud
+      readNotice = nil
+      log(.readAccount, engine: .cloud, publicOnly: false, sent: mask.masked.count,
+          masked: mask.counts)
+      save()
+    } catch {
+      readNotice = s("The cloud read failed: ", "클라우드 읽기에 실패했습니다: ")
+        + error.localizedDescription
+    }
+  }
+
+  // MARK: Plan
+
+  func makePlan() {
+    if planMadeAt == nil { planMadeAt = Date() }
+    save()
+    if path.last != .plan { path.append(.plan) }
+  }
+
+  var plannedSteps: [PlannedStep] {
+    planner.plan(for: record, now: planMadeAt ?? Date(), language: language)
+  }
+
+  func toggleDone(_ id: String) {
+    if doneSteps.contains(id) { doneSteps.remove(id) } else { doneSteps.insert(id) }
+  }
+
+  // MARK: Explaining official wording (public lane, hybrid)
+
+  func explain(_ source: RuleSource) async {
+    explanations[source.id] = Explanation(loading: true)
+    do {
+      let out = try await ai.explain(step: source.quote, language: language)
+      let invented = Guards.inventedNumbers(in: out.text, source: source.quote)
+      log(.explainStep, engine: out.engine, publicOnly: true,
+          sent: out.engine == .cloud ? source.quote.count : 0)
+      explanations[source.id] = invented.isEmpty
+        ? Explanation(text: out.text, engine: out.engine)
+        : Explanation(engine: out.engine, rejected: invented)
+    } catch {
+      explanations[source.id] = Explanation(failed: error.localizedDescription)
+    }
+  }
+
+  // MARK: Statement (private lane)
+
+  /// The exact text that would go to the model for the statement.
+  func statementInput() -> (input: String, mask: MaskResult) {
+    let mask = Masker.mask(account)
+    let facts = record.factLines(banks: banks)
+    return (Prompts.statementInput(facts: facts, maskedAccount: mask.masked), mask)
+  }
+
+  func draftStatement(allowCloud: Bool) async {
+    statement.loading = true
+    statement.failed = nil
+    let (input, mask) = statementInput()
+    do {
+      let out = try await ai.draftStatement(input: input, allowCloud: allowCloud)
+      var warnings: [String] = []
+      let invented = Guards.inventedNumbers(in: out.text, source: input)
+      if !invented.isEmpty {
+        warnings.append(s(
+          "The draft contains numbers that are not in your account: ",
+          "초안에 내 글에 없는 숫자가 있습니다: "
+        ) + invented.joined(separator: ", "))
+      }
+      let lost = Guards.missingPlaceholders(in: out.text, expected: Array(mask.table.keys))
+      if !lost.isEmpty {
+        warnings.append(s(
+          "Some hidden numbers were left out of the draft. Add them yourself: ",
+          "가려 둔 번호 일부가 초안에서 빠졌습니다. 직접 넣어 주세요: "
+        ) + lost.map { mask.table[$0] ?? $0 }.joined(separator: ", "))
+      }
+      statement = StatementState(
+        text: Masker.restore(out.text, using: mask.table), engine: out.engine, warnings: warnings
+      )
+      log(.draftStatement, engine: out.engine, publicOnly: false,
+          sent: out.engine == .cloud ? input.count : 0,
+          masked: out.engine == .cloud ? mask.counts : [:])
+      save()
+    } catch {
+      statement.loading = false
+      statement.failed = error.localizedDescription
+    }
+  }
+
+  #if DEBUG
+    /// Development only: `-demo <ko|en> <0|1|2> <review|plan|statement|ledger|sources|consent>`
+    /// fills in an example, reads it and opens a screen, for screenshots and recordings.
+    func runDemoIfAsked() async {
+      guard let i = arguments.firstIndex(of: "-demo"), arguments.indices.contains(i + 3) else {
+        return
+      }
+      language = AppLanguage(rawValue: arguments[i + 1]) ?? .en
+      account = DemoText.examples(language)[min(Int(arguments[i + 2]) ?? 0, 2)]
+      let target = arguments[i + 3]
+      if target == "home" { return }
+      await read()
+      switch target {
+      case "consent": prepareCloudRead()
+      case "plan": makePlan()
+      case "statement":
+        makePlan()
+        path.append(.statement)
+        await draftStatement(allowCloud: arguments.contains("-demoCloud"))
+      case "ledger":
+        makePlan()
+        path = [.ledger]
+      case "sources": path = [.sources]
+      default: break
+      }
+    }
+  #endif
+
+  // MARK: Ledger and storage
+
+  private func log(
+    _ purpose: LedgerEntry.Purpose, engine: Engine, publicOnly: Bool, sent: Int,
+    masked: [Parsers.NumberKind: Int] = [:]
+  ) {
+    var counts: [String: Int] = [:]
+    for (k, v) in masked { counts[k.rawValue] = v }
+    ledger.insert(LedgerEntry(
+      date: Date(), purpose: purpose, engine: engine, publicTextOnly: publicOnly,
+      charactersSent: sent, masked: counts
+    ), at: 0)
+    save()
+  }
+
+  func eraseEverything() {
+    account = ""
+    record = IncidentRecord()
+    hasRecord = false
+    readEngine = .none
+    readNotice = nil
+    doneSteps = []
+    planMadeAt = nil
+    ledger = []
+    explanations = [:]
+    statement = StatementState()
+    path = []
+    try? FileManager.default.removeItem(at: Self.storeURL)
+  }
+
+  private static var storeURL: URL {
+    let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir.appendingPathComponent("incident.json")
+  }
+
+  private var restoring = false
+
+  private func save() {
+    guard !restoring else { return }
+    let snap = Snapshot(
+      language: language, account: account, record: record, hasRecord: hasRecord,
+      readEngine: readEngine, doneSteps: Array(doneSteps), planMadeAt: planMadeAt,
+      ledger: ledger, statement: statement.text
+    )
+    guard let data = try? JSONEncoder().encode(snap) else { return }
+    // Encrypted at rest and readable only while the phone is unlocked.
+    try? data.write(to: Self.storeURL, options: [.atomic, .completeFileProtection])
+  }
+
+  private func restore() {
+    guard let data = try? Data(contentsOf: Self.storeURL),
+          let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
+    restoring = true
+    language = snap.language
+    account = snap.account
+    record = snap.record
+    hasRecord = snap.hasRecord
+    readEngine = snap.readEngine
+    doneSteps = Set(snap.doneSteps)
+    planMadeAt = snap.planMadeAt
+    ledger = snap.ledger
+    statement.text = snap.statement
+    restoring = false
+  }
+}
+
+/// The example accounts offered on the first screen.
+enum DemoText {
+  static func examples(_ language: AppLanguage) -> [String] {
+    language == .ko
+      ? [
+        "10분 전에 검사라는 사람 전화를 받고 신한은행 제 계좌에서 국민은행 110-234-567890 으로 320만 원을 보냈어요. 보내준 링크로 앱도 깔았어요.",
+        "1시간 전에 딸이라면서 폰이 고장 났다는 카톡이 와서 카카오뱅크 계좌로 85만 원을 보내고 신분증 사진도 보냈어요.",
+        "어제 중고 노트북 값으로 45만 원을 보냈는데 물건이 안 오고 판매자가 연락을 끊었어요.",
+      ]
+      : [
+        "About 10 minutes ago a man who said he was a prosecutor called and told me my account was used in a crime. I sent 3,200,000 won from my Shinhan account to Kookmin 110-234-567890. I also installed the app he sent me.",
+        "An hour ago I got a KakaoTalk message from my daughter saying her phone broke. I sent 850,000 won to a KakaoBank account and a photo of my ID card.",
+        "Yesterday I paid 450,000 won for a secondhand laptop and it never arrived. The seller stopped answering.",
+      ]
+  }
+}

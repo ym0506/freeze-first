@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  This is a placeholder. Download the real GoogleService-Info.plist for your own
+  Firebase project (Project settings > Your apps > iOS, bundle ID dev.freezefirst.app)
+  and save it next to this file as GoogleService-Info.plist. That file is ignored by git.
+-->
+<plist version="1.0">
+<dict>
+  <key>BUNDLE_ID</key>
+  <string>dev.freezefirst.app</string>
+  <key>PROJECT_ID</key>
+  <string>your-project-id</string>
+  <key>GOOGLE_APP_ID</key>
+  <string>1:000000000000:ios:0000000000000000</string>
+  <key>API_KEY</key>
+  <string>replace-with-your-own</string>
+  <key>GCM_SENDER_ID</key>
+  <string>000000000000</string>
+</dict>
+</plist>

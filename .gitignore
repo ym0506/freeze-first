@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+DerivedData/
+*.xcodeproj/
+xcuserdata/
+App/Resources/GoogleService-Info.plist
+*.xcresult
+.env
+build/
