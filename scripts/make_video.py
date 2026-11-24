@@ -117,6 +117,7 @@ def end_card(path):
         y += 96
     notes = [
         "On-device has not been measured: the model has not answered on this Mac.",
+        "This video leaves out the waiting for model answers. A cloud request took about 5 seconds.",
         "68 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
         "Code, rules, sources and the evaluation log are in the repository linked on this page.",
     ]
