@@ -16,21 +16,31 @@ public enum LabelQuote {
     return ownWords(Array(q), in: Array(text)).map { String(Array(text)[$0]) } ?? q
   }
 
-  /// A quote for a yes-or-no answer: exact, as above, and not next to a "not"
-  /// that the quote leaves out ("깔았어요" out of "안 깔았어요", "I did" out of
-  /// "I didn't"). A quote whose own words hold a "not" is kept, since it says so.
-  public static func forAnswer(_ quote: String, in text: String) -> String? {
+  /// A quote for a yes-or-no answer. Exact, as above, and three more checks,
+  /// each of which leaves the answer empty when it fails:
+  /// - the words must be found in place, so their neighbours can be read;
+  /// - no "not" may stand just before or after them ("깔았어요" out of
+  ///   "안 깔았어요", "앱 설치" out of "앱 설치 안 했어요", "I did" out of "I didn't");
+  /// - the quote must agree with the answer: a "yes" quote holds no "not",
+  ///   and a "no" quote does.
+  public static func forAnswer(_ quote: String, yes: Bool, in text: String) -> String? {
     guard let words = exact(quote, in: text) else { return nil }
     let t = Array(text)
-    if let range = ownWords(Array(trimmed(quote)), in: t) {
-      let before = String(t[max(0, range.lowerBound - 3)..<range.lowerBound]).lowercased()
-      let after = String(t[range.upperBound..<min(t.count, range.upperBound + 5)]).lowercased()
-      if ["안", "못"].contains(where: { before.contains($0) }) { return nil }
-      if ["n't", "n’t", " not", "지 않", "지않", "지 못", "지못"].contains(where: { after.hasPrefix($0) }) {
-        return nil
-      }
-    }
-    return words
+    guard let range = ownWords(Array(trimmed(quote)), in: t) else { return nil }
+    let before = String(t[max(0, range.lowerBound - 3)..<range.lowerBound]).lowercased()
+    let after = String(t[range.upperBound..<min(t.count, range.upperBound + 5)]).lowercased()
+    if ["안", "못"].contains(where: { before.contains($0) }) { return nil }
+    let notAfter = ["n't", "n’t", " not", "지 않", "지않", "지 못", "지못", " 안 ", " 안했", " 못 ", " 못했"]
+    if notAfter.contains(where: { after.hasPrefix($0) }) { return nil }
+    return saysNot(words) == !yes ? words : nil
+  }
+
+  /// Whether the words say "not". Used only to check that a quote agrees with
+  /// a yes or a no.
+  static func saysNot(_ s: String) -> Bool {
+    let l = " " + s.lowercased() + " "
+    let marks = ["안 ", "안했", "않", "못 ", "못했", "없", "아니", " not ", "n't", "n’t", " never ", " no "]
+    return marks.contains(where: { l.contains($0) })
   }
 
   /// A quote for the kind of fraud. Besides an exact quote, this also accepts

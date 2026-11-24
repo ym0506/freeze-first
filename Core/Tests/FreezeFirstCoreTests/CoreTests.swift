@@ -744,18 +744,29 @@ final class LabelQuoteTests: XCTestCase {
   }
 
   func testAnswersNeedTheExactWords() {
-    XCTAssertNil(LabelQuote.forAnswer("수사에 필요하다고 앱 깔라고 해서 깔았어요", in: text))
+    XCTAssertNil(LabelQuote.forAnswer("수사에 필요하다고 앱 깔라고 해서 깔았어요", yes: true, in: text))
     // The model's own ending saying "not" against a text that says it was installed.
-    XCTAssertNil(LabelQuote.forAnswer("보내준 링크로 원격 앱을 설치 안 했어요", in: "보내준 링크로 원격 앱을 설치했어요"))
+    XCTAssertNil(LabelQuote.forAnswer("보내준 링크로 원격 앱을 설치 안 했어요", yes: false,
+                                      in: "보내준 링크로 원격 앱을 설치했어요"))
+    // Words that cannot be found in place (spacing differs) are not kept.
+    XCTAssertNil(LabelQuote.forAnswer("앱깔라고 해서", yes: true, in: text))
   }
 
   func testAnswersNextToAHiddenNotDoNotCount() {
-    XCTAssertNil(LabelQuote.forAnswer("깔았어요", in: "앱 깔라고 해서 안 깔았어요"))
-    XCTAssertNil(LabelQuote.forAnswer("깔았어요", in: "앱 깔라고 해서 안깔았어요"))
-    XCTAssertNil(LabelQuote.forAnswer("but I did", in: "He told me to install it but I didn't."))
-    XCTAssertNil(LabelQuote.forAnswer("설치하", in: "앱은 설치하지 않았어요"))
-    XCTAssertEqual(LabelQuote.forAnswer("앱도 설치한 거 없습니다", in: "링크는 안 눌렀고 앱도 설치한 거 없습니다"),
-                   "앱도 설치한 거 없습니다")
+    XCTAssertNil(LabelQuote.forAnswer("깔았어요", yes: true, in: "앱 깔라고 해서 안 깔았어요"))
+    XCTAssertNil(LabelQuote.forAnswer("깔았어요", yes: true, in: "앱 깔라고 해서 안깔았어요"))
+    XCTAssertNil(LabelQuote.forAnswer("앱 설치", yes: true, in: "앱 설치 안 했어요"))
+    XCTAssertNil(LabelQuote.forAnswer("but I did", yes: true, in: "He told me to install it but I didn't."))
+    XCTAssertNil(LabelQuote.forAnswer("설치하", yes: true, in: "앱은 설치하지 않았어요"))
+  }
+
+  func testAnAnswerMustAgreeWithItsWords() {
+    let t = "링크는 안 눌렀고 앱도 설치한 거 없습니다. 주민번호는 불러줬어요."
+    XCTAssertEqual(LabelQuote.forAnswer("앱도 설치한 거 없습니다", yes: false, in: t), "앱도 설치한 거 없습니다")
+    XCTAssertNil(LabelQuote.forAnswer("앱도 설치한 거 없습니다", yes: true, in: t))
+    XCTAssertEqual(LabelQuote.forAnswer("주민번호는 불러줬어요", yes: true, in: t), "주민번호는 불러줬어요")
+    XCTAssertNil(LabelQuote.forAnswer("주민번호는 불러줬어요", yes: false, in: t))
+    XCTAssertNil(LabelQuote.forAnswer("I did not install it", yes: true, in: "I did not install it."))
   }
 
   func testKindWordsDoNotFireInsideOtherWords() {
@@ -792,5 +803,28 @@ final class LabelQuoteTests: XCTestCase {
     let ok = v.verify(ExtractionDraft(kind: "impersonation", kindQuote: "검찰이라고 해서 돈 보냈어요"), against: t)
     XCTAssertEqual(ok.kind.value, .impersonation)
     XCTAssertEqual(ok.kind.quote, "검찰이라고 해서 돈 보냈는데")
+  }
+}
+
+/// A rewrite must not send a person to a public body the official text does not name.
+final class PublicBodyTests: XCTestCase {
+  let source = "금융감독원 보이스피싱지킴이: 피해 시 대처 방법. 경찰청(112) 또는 금융감독원(1332)에 신고"
+
+  func testTheRightBodiesPass() {
+    XCTAssertEqual(Guards.inventedBodies(in: "Call the police at 112 or the Financial Supervisory Service at 1332.", source: source), [])
+    XCTAssertEqual(Guards.inventedBodies(in: "경찰청(112)이나 금융감독원(1332)에 신고하세요.", source: source), [])
+  }
+
+  func testAConfusedBodyIsCaught() {
+    XCTAssertEqual(Guards.inventedBodies(in: "or the Financial Services Commission at 1332", source: source),
+                   ["Financial Services Commission"])
+    XCTAssertEqual(Guards.inventedBodies(in: "the Financial Supervisory Commission (1332)", source: source),
+                   ["Financial Supervisory Commission"])
+    XCTAssertEqual(Guards.inventedBodies(in: "금융위원회에 신고", source: source), ["금융위원회"])
+  }
+
+  func testShortNamesNeedWordEdges() {
+    XCTAssertEqual(Guards.inventedBodies(in: "the FSC said", source: source), ["FSC"])
+    XCTAssertEqual(Guards.inventedBodies(in: "fiscal year", source: source), [])
   }
 }

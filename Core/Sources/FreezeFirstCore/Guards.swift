@@ -23,6 +23,35 @@ public enum Guards {
     return numbers(in: output).filter { !allowed.contains($0) }.sorted()
   }
 
+  /// Public bodies a rewrite might name: how the official text names each, and
+  /// how a rewrite might (in English or Korean). Kept to the bodies the steps
+  /// mention and the ones a model confuses them with.
+  static let bodies: [(source: [String], output: [String])] = [
+    (["금융감독원", "금감원"],
+     ["financial supervisory service", "\\bfss\\b", "금융감독원", "금감원"]),
+    (["금융위원회", "금융위"],
+     ["financial services commission", "financial supervisory commission", "\\bfsc\\b", "금융위원회", "금융위"]),
+    (["경찰"], ["police", "경찰"]),
+    (["검찰", "검사"], ["prosecut", "검찰"]),
+    (["한국인터넷진흥원", "KISA"], ["korea internet", "\\bkisa\\b", "한국인터넷진흥원"]),
+  ]
+
+  /// Names of public bodies that `output` gives and `source` does not. A rewrite
+  /// that sends a person to the wrong body is worse than no rewrite. Checks
+  /// these listed names only; any other name is not checked.
+  public static func inventedBodies(in output: String, source: String) -> [String] {
+    var out: [String] = []
+    for body in bodies where !body.source.contains(where: { source.contains($0) }) {
+      for pattern in body.output {
+        if let r = output.range(of: pattern, options: [.regularExpression, .caseInsensitive]) {
+          out.append(String(output[r]))
+          break
+        }
+      }
+    }
+    return out
+  }
+
   /// Turns "1. …", "2) …" at the start of a line into a dash. List numbering is
   /// layout, not content, and would otherwise count as numbers the model added.
   /// Only a marker at the start of a line is touched; a number inside a sentence stays.

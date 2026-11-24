@@ -349,12 +349,18 @@ struct PlainWordsView: View {
             .font(.footnote.weight(.semibold))
             .foregroundStyle(e.engine == .onDevice ? Theme.device : Theme.cloud)
           Text(text).font(.subheadline).foregroundStyle(Theme.ink)
-          Text(model.s("A model rewrote the official sentence \"\(source.title)\". No personal data was in the request. Its digits were checked against the original; numbers written as words were not.",
-                       "모델이 공식 문장(\(source.title))을 풀어 쓴 것입니다. 요청에 개인 정보는 없었습니다. 아라비아 숫자는 원문과 대조했고, 글자로 쓴 수는 대조하지 않았습니다."))
+          Text(model.s("A model rewrote the official sentence \"\(source.title)\". No personal data was in the request. Its digits and the names of public bodies were checked against the original; numbers written as words were not.",
+                       "모델이 공식 문장(\(source.title))을 풀어 쓴 것입니다. 요청에 개인 정보는 없었습니다. 아라비아 숫자와 기관 이름은 원문과 대조했고, 글자로 쓴 수는 대조하지 않았습니다."))
             .font(.caption2).foregroundStyle(Theme.soft)
         } else if !e.rejected.isEmpty {
-          Text(model.s("The rewrite added numbers that are not in the official text (\(e.rejected.joined(separator: ", "))), so it is not shown.",
-                       "풀어 쓴 글에 원문에 없는 숫자(\(e.rejected.joined(separator: ", ")))가 들어가 보여 드리지 않습니다."))
+          EngineBadge(engine: e.engine)
+          Text(e.engine == .onDevice
+            ? model.s("Answered on this iPhone. Nothing was sent.", "이 아이폰에서 답했습니다. 보낸 것이 없습니다.")
+            : model.s("The cloud model answered.", "클라우드 모델이 답했습니다."))
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(e.engine == .onDevice ? Theme.device : Theme.cloud)
+          Text(model.s("The rewrite named numbers or public bodies that are not in the official text (\(e.rejected.joined(separator: ", "))), so it is not shown. Use the official sentence under Source.",
+                       "풀어 쓴 글에 원문에 없는 숫자나 기관(\(e.rejected.joined(separator: ", ")))이 들어가 보여 드리지 않습니다. 출처의 공식 문장을 보세요."))
             .font(.footnote).foregroundStyle(Theme.urgent)
         } else if let failed = e.failed {
           Text(failed).font(.caption).foregroundStyle(Theme.urgent)

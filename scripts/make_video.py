@@ -31,13 +31,13 @@ CAPTIONS = {
     "review": ("The model quotes, code reads", "Every value shows the words it came from, highlighted in your own text. The model never supplies a number.", GREEN),
     "reviewDevice": ("Read on this iPhone", "Apple's on-device model, through Firebase AI Logic. The model quotes your words, code reads the numbers from them, and each value is highlighted in your text. Nothing left the phone.", GREEN),
     "plan": ("Who to call, in order", "Phone numbers come from a table checked against each bank's own website, never from a model.", RED),
-    "hybrid": ("Hybrid inference, where it is safe", "The law's sentence holds no personal data, so Firebase AI Logic's HybridModel tries the iPhone first and falls back to the cloud. The label says which one answered.", BLUE),
+    "hybrid": ("Hybrid inference, where it is safe", "The law's sentence holds no personal data, so HybridModel tries the iPhone first and falls back to the cloud. Here the iPhone answered but named a different public body than the original, so the app does not show it.", BLUE),
     "hybridFallback": ("The same request, without the on-device model", "Recorded earlier the same day, before Apple Intelligence was switched on: the iPhone was tried first and did not answer, so HybridModel passed the sentence to Gemini.", BLUE),
     "script": ("What to say", "A script in Korean, built from a fixed template and the facts you confirmed, to read out or show to the bank.", INK),
-    "deadline": ("The written form: 3 business days", "Counted in Korean time from the phone request.", RED),
+    "deadline": ("The written form: 3 business days", "Counted in Korean time from when you mark the phone request done. Until then the app counts from today.", RED),
     "statement": ("The written statement", "It can be written on the phone. Here the cloud option is switched on: you see the exact text first, with numbers hidden, and they are put back on the phone.", INK),
     "draft": ("The draft, in formal Korean", "Written by the cloud model from the confirmed facts, and yours to correct.", INK),
-    "ledger": ("What left this phone", "Every model request is listed: on the iPhone, with nothing sent, or in the cloud, with the number of characters sent.", INK),
+    "ledger": ("What left this phone", "Each model request is written down before it is sent, failed ones too: on the iPhone, with nothing sent, or in the cloud, with the number of characters sent.", INK),
     "goodsWrite": ("A different fraud", "Goods paid for that never arrived.", INK),
     "goods": ("A different path", "The freeze law does not cover a sale that never arrived. The app knows the difference and gives the police route instead.", RED),
 }
@@ -114,7 +114,7 @@ def end_card(path):
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     d.text((140, 90), "Measured, with the misses", font=font(72, True), fill=INK)
-    d.text((140, 185), "26 held-out fictional reports, 208 fields. A wrong value is counted apart from a missing one.", font=font(36), fill=SOFT)
+    d.text((140, 185), "26 fictional reports kept apart from rule-writing, 208 fields. Wrong values counted apart from missing ones.", font=font(36), fill=SOFT)
     rows = [("", "Correct", "Missing", "Wrong")] + [tuple(r) for r in RESULTS]
     y = 290
     for i, row in enumerate(rows):
@@ -126,8 +126,8 @@ def end_card(path):
         y += 96
     notes = [
         "The on-device model always takes its most likely answer, so it was run once; the cloud varies, so three times.",
-        "This video leaves out the waiting. An on-device read took about 3 seconds, a cloud request about 5.",
-        "75 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
+        "This video leaves out the waiting. A read took about 3.4 seconds on the device and 1.7 in the cloud.",
+        "79 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
         "Code, rules, sources and the evaluation log are in the repository linked on this page.",
     ]
     y += 30
@@ -142,7 +142,7 @@ def end_card(path):
 RESULTS = [
     ["Pattern code only, no model", "129", "76", "3"],
     ["On-device model (Apple), 1 run", "154", "47", "7"],
-    ["Cloud model, masked text, 3 runs", "189–193", "12–16", "3"],
+    ["Cloud model, masked text, 3 runs", "187–188", "17–18", "3"],
 ]
 
 

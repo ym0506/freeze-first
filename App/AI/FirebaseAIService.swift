@@ -263,7 +263,11 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
         model: hybrid,
         instructions: Prompts.explainStep(language: language == .ko ? "Korean" : "English")
       )
-      let response = try await session.respond(to: step)
+      // The on-device model gives its most likely answer, so the same step
+      // is put the same way each time.
+      let response = try await session.respond(
+        to: step, options: FirebaseAI.GenerationOptions(sampling: .greedy)
+      )
       return ModelText(
         text: response.content, engine: self.engine(of: response.rawResponse),
         triedOnDeviceFirst: deviceFirst

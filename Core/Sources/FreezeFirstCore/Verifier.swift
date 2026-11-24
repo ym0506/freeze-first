@@ -198,7 +198,7 @@ public struct Verifier: Sendable {
   /// "yes" and "no" both need words from the text; otherwise the answer is unknown.
   private func flag(_ raw: String, quote: String, text: String) -> Checked<TriState> {
     guard let state = TriState(rawValue: raw), state != .unknown,
-          let words = LabelQuote.forAnswer(quote, in: text) else {
+          let words = LabelQuote.forAnswer(quote, yes: state == .yes, in: text) else {
       return Checked(value: .unknown, origin: .missing)
     }
     return Checked(value: state, origin: .quoted, quote: words)

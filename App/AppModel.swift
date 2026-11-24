@@ -379,6 +379,7 @@ final class AppModel: ObservableObject {
       let out = try await ai.explain(step: source.quote, language: language)
       let plain = Guards.withoutListNumbers(Masker.canonical(out.text))
       let invented = Guards.inventedNumbers(in: plain, source: source.quote)
+        + Guards.inventedBodies(in: plain, source: source.quote)
       let fellBack = out.engine == .cloud && out.triedOnDeviceFirst
       amend(entry, engine: out.engine, sent: out.engine == .cloud ? source.quote.count : 0,
             note: fellBack ? "deviceFirst" : "")

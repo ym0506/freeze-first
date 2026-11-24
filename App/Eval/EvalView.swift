@@ -111,7 +111,7 @@
     private func extraction(_ engine: Engine, _ cases: [EvalCase], _ model: AppModel) async -> Run {
       var scores: [CaseScore] = []
       for c in cases {
-        let start = Date()
+        var start = Date()
         var record = IncidentRecord()
         var failure: String?
         var detail: String?
@@ -131,6 +131,8 @@
             let since = Date().timeIntervalSince(lastCloudStart)
             if since < 5 { try? await Task.sleep(nanoseconds: UInt64((5 - since) * 1_000_000_000)) }
             lastCloudStart = Date()
+            // The time is the request's own, not the wait before it.
+            start = Date()
             let mask = Masker.mask(c.text)
             var d = try await model.ai.readInCloud(mask.masked)
             d.amountQuote = Masker.restore(d.amountQuote, using: mask.table)
