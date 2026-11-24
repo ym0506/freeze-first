@@ -36,6 +36,8 @@ case "${1:-}" in
       -disablePackageRepositoryCache -skipPackagePluginValidation -skipMacroValidation \
       build-for-testing > build/last_test_build.log 2>&1 || true
     grep -E "error:|TEST BUILD (SUCCEEDED|FAILED)" build/last_test_build.log | sort -u | head -20
+    # Never record an older build as if it were this one.
+    grep -q "TEST BUILD SUCCEEDED" build/last_test_build.log || { echo "test build failed"; exit 1; }
     rm -f "$out"
     xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$out" > build/record.log 2>&1 &
     rec=$!

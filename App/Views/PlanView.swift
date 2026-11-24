@@ -126,6 +126,8 @@ struct StepCard: View {
         .foregroundStyle(Theme.soft)
       }
 
+      if let source = explainable { PlainWordsView(source: source) }
+
       if let script = step.script { ScriptBlock(script: script) }
 
       if let deadline = step.deadline, let label = step.deadlineLabel {
@@ -160,9 +162,8 @@ struct StepCard: View {
       // The public lane: official wording only, so Firebase AI Logic's hybrid
       // model may answer on the phone or fall back to the cloud by itself.
       if let source = explainable, model.onDeviceStatus != .notConfigured,
-         model.explanations[source.id] == nil {
+         model.explanations[source.id] == nil || model.explanations[source.id]?.failed != nil {
         Button {
-          withAnimation(.snappy) { showSources = true }
           Task { await model.explain(source) }
         } label: {
           VStack(alignment: .leading, spacing: 2) {
@@ -203,10 +204,21 @@ struct StepCard: View {
       }
 
       if showSources {
-        ForEach(step.sources) { SourceBlock(source: $0) }
+        ForEach(step.sources) { source in
+          SourceBlock(source: source, inlineElsewhere: source.id == explainable?.id)
+        }
       }
     }
     .accessibilityIdentifier("step-\(step.id)")
+    .task {
+      // The official sentences are in Korean. In English, the one behind the
+      // urgent call is put in plain English without being asked for, through the
+      // hybrid model: official wording only, nothing the person wrote.
+      if model.language == .en, step.id.hasPrefix("freeze-call"), let source = explainable,
+         model.explanations[source.id] == nil, model.onDeviceStatus != .notConfigured {
+        await model.explain(source)
+      }
+    }
   }
 }
 
@@ -260,6 +272,8 @@ struct ScriptBlock: View {
 struct SourceBlock: View {
   @EnvironmentObject var model: AppModel
   let source: RuleSource
+  /// True when the step card already shows this source's plain-words rewrite.
+  var inlineElsewhere = false
 
   var body: some View {
     let explanation = model.explanations[source.id]
@@ -279,39 +293,15 @@ struct SourceBlock: View {
           .foregroundStyle(Theme.cloud)
       }
 
-      if !source.quote.isEmpty && model.onDeviceStatus != .notConfigured {
-        if let e = explanation, e.loading {
-          ProgressView()
-        } else if let e = explanation, let text = e.text {
-          VStack(alignment: .leading, spacing: 6) {
-            EngineBadge(engine: e.engine)
-            Text(e.fellBack
-              ? model.s("This iPhone was tried first and could not answer, so Firebase AI Logic passed the official sentence to the cloud model.",
-                        "이 아이폰이 먼저 시도했으나 답하지 못해, Firebase AI Logic이 공식 문장을 클라우드 모델로 넘겼습니다.")
-              : e.engine == .onDevice
-                ? model.s("Answered on this iPhone. Nothing was sent.", "이 아이폰에서 답했습니다. 보낸 것이 없습니다.")
-                : model.s("The cloud model answered.", "클라우드 모델이 답했습니다."))
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(e.engine == .onDevice ? Theme.device : Theme.cloud)
-            Text(text).font(.subheadline).foregroundStyle(Theme.ink)
-            Text(model.s("A model rewrote the official text above. No personal data was in the request. Every number was checked against the original.",
-                         "모델이 위 공식 문장을 풀어 쓴 것입니다. 요청에 개인 정보는 없었습니다. 숫자는 모두 원문과 대조했습니다."))
-              .font(.caption2).foregroundStyle(Theme.soft)
-          }
-        } else if let e = explanation, !e.rejected.isEmpty {
-          Text(model.s("The rewrite added numbers that are not in the official text (\(e.rejected.joined(separator: ", "))), so it is not shown.",
-                       "풀어 쓴 글에 원문에 없는 숫자(\(e.rejected.joined(separator: ", ")))가 들어가 보여 드리지 않습니다."))
-            .font(.footnote).foregroundStyle(Theme.urgent)
-        } else {
-          if let failed = explanation?.failed {
-            Text(failed).font(.caption2).foregroundStyle(Theme.urgent)
-          }
+      if !source.quote.isEmpty && model.onDeviceStatus != .notConfigured && !inlineElsewhere {
+        if explanation == nil || explanation?.failed != nil {
           Button(model.s("Put this in plain words", "쉬운 말로 풀어 보기")) {
             Task { await model.explain(source) }
           }
           .font(.footnote.weight(.semibold))
           .foregroundStyle(Theme.ink)
         }
+        PlainWordsView(source: source)
       }
     }
     .padding(12)
@@ -329,5 +319,51 @@ struct SourceBlock: View {
 
   private var statusColor: Color {
     source.status == "official" ? Theme.device : Theme.urgent
+  }
+}
+
+/// A plain-words rewrite of one official sentence, with the model that gave it.
+/// Public lane: Firebase AI Logic's hybrid model, on-device first, then cloud.
+struct PlainWordsView: View {
+  @EnvironmentObject var model: AppModel
+  let source: RuleSource
+
+  var body: some View {
+    if let e = model.explanations[source.id] {
+      VStack(alignment: .leading, spacing: 6) {
+        if e.loading {
+          HStack(spacing: 8) {
+            ProgressView()
+            Text(model.s("Putting the official sentence in plain words: this iPhone first, the cloud if it cannot.",
+                         "공식 문장을 쉬운 말로 푸는 중: 이 아이폰이 먼저, 안 되면 클라우드."))
+              .font(.caption).foregroundStyle(Theme.soft)
+          }
+        } else if let text = e.text {
+          EngineBadge(engine: e.engine)
+          Text(e.fellBack
+            ? model.s("This iPhone was tried first and could not answer, so Firebase AI Logic passed the official sentence to the cloud model.",
+                      "이 아이폰이 먼저 시도했으나 답하지 못해, Firebase AI Logic이 공식 문장을 클라우드 모델로 넘겼습니다.")
+            : e.engine == .onDevice
+              ? model.s("Answered on this iPhone. Nothing was sent.", "이 아이폰에서 답했습니다. 보낸 것이 없습니다.")
+              : model.s("The cloud model answered.", "클라우드 모델이 답했습니다."))
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(e.engine == .onDevice ? Theme.device : Theme.cloud)
+          Text(text).font(.subheadline).foregroundStyle(Theme.ink)
+          Text(model.s("A model rewrote the official sentence \"\(source.title)\". No personal data was in the request. Its digits were checked against the original; numbers written as words were not.",
+                       "모델이 공식 문장(\(source.title))을 풀어 쓴 것입니다. 요청에 개인 정보는 없었습니다. 아라비아 숫자는 원문과 대조했고, 글자로 쓴 수는 대조하지 않았습니다."))
+            .font(.caption2).foregroundStyle(Theme.soft)
+        } else if !e.rejected.isEmpty {
+          Text(model.s("The rewrite added numbers that are not in the official text (\(e.rejected.joined(separator: ", "))), so it is not shown.",
+                       "풀어 쓴 글에 원문에 없는 숫자(\(e.rejected.joined(separator: ", ")))가 들어가 보여 드리지 않습니다."))
+            .font(.footnote).foregroundStyle(Theme.urgent)
+        } else if let failed = e.failed {
+          Text(failed).font(.caption).foregroundStyle(Theme.urgent)
+        }
+      }
+      .padding(10)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Theme.cloud.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+      .accessibilityIdentifier("plainWordsResult")
+    }
   }
 }

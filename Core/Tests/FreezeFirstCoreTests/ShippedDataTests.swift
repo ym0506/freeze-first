@@ -82,7 +82,9 @@ final class CodeOnlyBaselineTests: XCTestCase {
         scores.append(CaseScore(caseID: c.id, engine: .none, outcomes: o, seconds: 0))
         for (f, v) in o { perField[f, default: [:]][v, default: 0] += 1 }
         let wrong = o.filter { $0.value == .wrong }.keys.sorted()
-        if !wrong.isEmpty { print("BASELINE wrong \(split) \(c.id): \(wrong)") }
+        // Per-case detail is printed for the dev cases only, so that running the
+        // tests does not show which held cases go wrong.
+        if !wrong.isEmpty, split == "dev" { print("BASELINE wrong \(split) \(c.id): \(wrong)") }
       }
       let s = Scoring.summarize(scores)
       print("BASELINE \(split): cases \(s.cases) correct \(s.correct)/\(s.total) missed \(s.missed) wrong \(s.wrong)")

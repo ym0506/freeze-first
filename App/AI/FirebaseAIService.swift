@@ -82,8 +82,14 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   private func refreshCloudModelName() async {
     guard !lock.withLock({ fetchedConfig }) else { return }
     // Marked as done only when the fetch worked, so a failure is tried again
-    // on the next cloud request.
-    guard (try? await remoteConfig.fetchAndActivate()) != nil else { return }
+    // on the next cloud request. Three seconds at most: the default name in
+    // code is good enough to go on with.
+    let config = remoteConfig
+    let fetched = try? await Self.withTimeout(3) { () async throws -> Bool in
+      _ = try await config.fetchAndActivate()
+      return true
+    }
+    guard fetched == true else { return }
     lock.withLock { fetchedConfig = true }
     let name = remoteConfig.configValue(forKey: "cloud_model_name").stringValue
     if !name.isEmpty { lock.withLock { _cloudModelName = name } }
@@ -193,9 +199,14 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
   func readOnDevice(_ account: String) async throws -> ExtractionDraft {
     let status = onDeviceStatus
     guard status == .available else { throw AIError.onDeviceUnavailable(status) }
-    let session = ai.generativeModelSession(model: systemModel, instructions: Prompts.readAccount)
-    let response = try await session.respond(to: account, generating: IncidentDraftG.self)
-    return response.content.draft
+    // A model that neither answers nor fails must not hold the screen.
+    return try await Self.withTimeout(40) {
+      let session = self.ai.generativeModelSession(
+        model: self.systemModel, instructions: Prompts.readAccount
+      )
+      let response = try await session.respond(to: account, generating: IncidentDraftG.self)
+      return response.content.draft
+    }
   }
 
   func readInCloud(_ maskedAccount: String) async throws -> ExtractionDraft {
@@ -209,21 +220,18 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
       let response = try await session.respond(to: maskedAccount, generating: IncidentDraftG.self)
       return response.content.draft
     }
-    let draft = try await retryingOnce(timeout: 25, ask)
-    // Now and then the model returns the shape with nothing in it. The same
-    // text is asked once more, to the same place; a second empty answer stands.
-    if draft.kindQuote.isEmpty, draft.amountQuote.isEmpty, draft.paymentQuote.isEmpty,
-       let again = try? await retryingOnce(timeout: 25, ask) {
-      return again
-    }
-    return draft
+    return try await retryingOnce(timeout: 25, ask)
   }
 
   func draftStatementOnDevice(input: String) async throws -> String {
     let status = onDeviceStatus
     guard status == .available else { throw AIError.onDeviceUnavailable(status) }
-    let session = ai.generativeModelSession(model: systemModel, instructions: Prompts.draftStatement)
-    return try await session.respond(to: input).content
+    return try await Self.withTimeout(90) {
+      let session = self.ai.generativeModelSession(
+        model: self.systemModel, instructions: Prompts.draftStatement
+      )
+      return try await session.respond(to: input).content
+    }
   }
 
   func draftStatementInCloud(maskedInput: String) async throws -> String {

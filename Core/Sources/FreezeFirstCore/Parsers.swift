@@ -31,6 +31,7 @@ public enum Parsers {
   /// ("비밀번호 1234만 알려줬어요": 만 is the particle "only").
   private static let notMoneyBefore = [
     "비밀번호", "비번", "뒷자리", "앞자리", "번호", "인증", "코드", "자리", "pin", "otp", "code",
+    "생년월일", "생일", "전화", "연락처", "주민",
   ]
 
   /// Counters after a bare unit that mean people or things, not won ("3만 명").
@@ -152,6 +153,13 @@ public enum Parsers {
       if notMoneyBefore.contains(where: { lead.contains($0) }) { return nil }
     }
     let range = NSRange(location: start, length: end - start)
+    // "950101만 알려줬어요": a long run of digits, or one that starts with 0, with
+    // nothing but 만 after it is a birth date or a phone number and "only", not
+    // 9.5 billion won.
+    if !sawWon,
+       ns.substring(with: range).range(of: #"^(?:[0-9]{5,}|0[0-9]+)\s*만\s*$"#, options: .regularExpression) != nil {
+      return nil
+    }
     return MoneyMatch(
       amountKRW: Int(total.rounded()),
       text: ns.substring(with: range).trimmingCharacters(in: .whitespaces), range: range
@@ -308,10 +316,24 @@ public enum Parsers {
       (.card, card, 0), (.residentID, residentID, 0), (.phone, phone, 0), (.account, account, 0),
       (.other, keywordSecret, 1), (.other, longNumber, 0),
     ]
+    let moneyRanges = taken
     for (kind, regex, group) in passes {
       for m in regex.matches(in: text, range: whole) {
-        let r = m.range(at: group)
-        if r.location == NSNotFound || overlaps(r) { continue }
+        var r = m.range(at: group)
+        if r.location == NSNotFound { continue }
+        var kind = kind
+        // "110 234 567890 320만원": the run of digits reaches into the amount
+        // that follows. Keep the part before the amount and hide that, instead
+        // of dropping the whole run because it touches money.
+        if let money = moneyRanges.filter({ NSIntersectionRange($0, r).length > 0 })
+          .map(\.location).min(), money > r.location {
+          var length = money - r.location
+          while length > 0, !isDigit(ns.character(at: r.location + length - 1)) { length -= 1 }
+          r = NSRange(location: r.location, length: length)
+          if ns.substring(with: r).filter(\.isNumber).count < 6 { continue }
+          kind = .other
+        }
+        if overlaps(r) { continue }
         let piece = ns.substring(with: r)
         if kind == .account {
           let digits = piece.filter(\.isNumber).count
@@ -326,7 +348,6 @@ public enum Parsers {
 
   private static let accountWords = ["계좌", "통장", "account", "acct"]
   private static let ownWords = ["제 ", "내 ", "저의 ", "나의 ", "본인 ", "my ", "own "]
-  private static let fromWords = ["에서", " from"]
 
   /// The account number the money was sent to, when the text gives exactly one
   /// account-shaped number, the words around it say it is an account, and nothing
@@ -355,7 +376,23 @@ public enum Parsers {
       }
     }
     if ownWords.contains(where: { (" " + clause).contains(" " + $0) }) { return nil }
-    if fromWords.contains(where: { after.hasPrefix($0) }) { return nil }
+    // "110-… 에서", "110-… 계좌에서", "110-… account from": the money came out
+    // of this account, so it is the person's own.
+    let afterLong = ns.substring(with: NSRange(
+      location: afterStart, length: min(14, ns.length - afterStart)
+    )).lowercased()
+    if afterLong.range(of: #"^\s*(계좌|통장|account|acct)?\s*(에서|from\b)"#, options: .regularExpression) != nil {
+      return nil
+    }
+    // "from Shinhan account 110-… to …": in English "from" stands before the
+    // account it belongs to. A later "to" starts the other side.
+    let beforeLong = " " + ns.substring(with: NSRange(
+      location: max(0, a.range.location - 48), length: min(48, a.range.location)
+    )).lowercased()
+    if let f = beforeLong.range(of: " from ", options: .backwards),
+       beforeLong.range(of: " to ", options: .backwards, range: f.upperBound..<beforeLong.endIndex) == nil {
+      return nil
+    }
     return a.text
   }
 

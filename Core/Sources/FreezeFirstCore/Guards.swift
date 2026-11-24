@@ -70,7 +70,7 @@ public struct LedgerEntry: Codable, Equatable, Sendable, Identifiable {
   public var charactersSent: Int
   /// What was hidden before sending, e.g. ["account": 1].
   public let masked: [String: Int]
-  public let note: String
+  public var note: String
   /// True when the request was sent but no usable answer came back.
   /// The text still left the phone, so the entry stays.
   public var failed: Bool

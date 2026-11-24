@@ -13,7 +13,7 @@ struct ReviewView: View {
           EngineBadge(engine: model.readEngine)
           Spacer()
           if model.readEngine == .onDevice {
-            Text(model.s("Nothing left this phone.", "폰 밖으로 나간 것이 없습니다."))
+            Text(model.s("This reading was done on the phone.", "이 읽기는 폰 안에서 했습니다."))
               .font(.footnote)
               .foregroundStyle(Theme.soft)
           }
@@ -42,7 +42,7 @@ struct ReviewView: View {
           }
         }
 
-        if !model.account.isEmpty {
+        if !shownText.isEmpty {
           Card {
             SectionTitle(text: model.s("Your words", "내가 쓴 글"))
             Text(highlightedAccount)
@@ -117,6 +117,10 @@ struct ReviewView: View {
   private func originNote<V>(_ field: Checked<V>) -> some View {
     let (text, color): (String, Color) = {
       switch field.origin {
+      case .quoted where (field.quote ?? "").contains(" + "):
+        // Several amounts added up by code: the total itself is not in the text.
+        return (model.s("Added up from your words: ", "내 글의 금액을 더함: ") + "“\(field.quote ?? "")”"
+          + model.s(". Check the total.", ". 합계를 확인해 주세요."), Theme.device)
       case .quoted:
         return (model.s("From your words: ", "내 글에서: ") + "“\(field.quote ?? "")”", Theme.device)
       case .codeFound:
@@ -212,8 +216,11 @@ struct ReviewView: View {
 
   /// The person's own text with every quoted span marked, so "the model quotes,
   /// the app decides" is visible at a glance.
+  /// The text the values were read from, which may differ from the box by now.
+  private var shownText: String { model.readText.isEmpty ? model.account : model.readText }
+
   private var highlightedAccount: AttributedString {
-    var out = AttributedString(model.account)
+    var out = AttributedString(shownText)
     let r = model.record
     var quotes: [String?] = [
       r.kind.quote, r.paymentMethod.quote, r.senderBankID.quote, r.receiverBankID.quote,
@@ -240,12 +247,17 @@ struct ReviewView: View {
     if !names.isEmpty {
       let list = names.joined(separator: ", ")
       Label(model.s(
-        "Named in your text: \(list). The app has not put it on a side by itself. If you know, choose it above. Its number is offered in the steps either way.",
-        "글에 나온 은행: \(list). 앱이 스스로 어느 쪽인지 정하지 않았습니다. 알면 위에서 골라 주세요. 어느 쪽이든 순서 화면에 번호가 나옵니다."
+        "Named in your text: \(list). The app has not put it on a side by itself. If you know, choose it above.",
+        "글에 나온 은행: \(list). 앱이 스스로 어느 쪽인지 정하지 않았습니다. 알면 위에서 골라 주세요."
       ), systemImage: "questionmark.circle")
         .font(.footnote)
         .foregroundStyle(Theme.urgent)
         .accessibilityIdentifier("unplacedBanksNote")
+      Button(model.s("Not a bank in this case", "이번 일과 관계없는 은행")) {
+        model.record.unplacedBankIDs = nil
+      }
+      .font(.footnote.weight(.semibold))
+      .foregroundStyle(Theme.soft)
     }
   }
 

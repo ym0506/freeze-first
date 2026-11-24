@@ -232,6 +232,28 @@ final class MaskerTests: XCTestCase {
   }
 }
 
+final class ReviewFindingTests: XCTestCase {
+  func testDigitsFollowedByOnlyAreNotMoney() {
+    XCTAssertEqual(Parsers.money(in: "생년월일 950101만 알려줬어요").count, 0)
+    XCTAssertEqual(Parsers.money(in: "0212345678만 불러줬어요").count, 0)
+    XCTAssertEqual(Parsers.money(in: "320만 보냈어요").map(\.amountKRW), [3_200_000])
+    XCTAssertEqual(Parsers.money(in: "1500만 원 보냈어요").map(\.amountKRW), [15_000_000])
+  }
+
+  func testALongNumberNextToAnAmountIsStillHidden() {
+    for t in [
+      "국민은행 110 234 567890 320만원 보냈어요",
+      "주문번호 20241105 45만원 결제했는데 물건이 안 와요",
+      "생년월일 950101 50만원 보냈어요",
+    ] {
+      let m = Masker.mask(t)
+      XCTAssertFalse(m.table.isEmpty, t)
+      XCTAssertTrue(Masker.isClean(m.masked), t)
+      XCTAssertEqual(Parsers.money(in: m.masked).count, 1, t)
+    }
+  }
+}
+
 final class ListNumberTests: XCTestCase {
   func testListMarkersAreNotCountedAsAddedNumbers() {
     let source = "피해금을 송금한 금융회사 또는 입금받은 금융회사 콜센터에 즉시 전화하여 지급정지 신청 (경찰청 112)"
@@ -332,7 +354,6 @@ final class VerifierTests: XCTestCase {
       ("토스뱅크 1000-1234-5678 로 보냈고 조금 전이에요", "", "토스뱅크", nil, "toss"),
       ("I sent 3.2 million won from my Kookmin account to NH account 301-0123-4567-81.", "Kookmin", "NH", "kb", "nh"),
       ("I sent 900,000 won 10 minutes ago to Shinhan 110-345-678901", "", "Shinhan", nil, "shinhan"),
-      ("농협으로 50만원 보냈어요", "", "농협", nil, "nh"),
     ]
     for (t, s, r, wantS, wantR) in cases {
       let rec = v.verify(ExtractionDraft(senderBankQuote: s, receiverBankQuote: r), against: t)
@@ -349,6 +370,72 @@ final class VerifierTests: XCTestCase {
     XCTAssertNil(r.senderBankID.value)
     XCTAssertNil(r.receiverBankID.value)
     XCTAssertEqual(r.unplacedBankIDs, ["shinhan", "kb"])
+  }
+
+  func testWordsThatDoNotShowTheSide() {
+    // Each of these names a bank; none says the money went to it or left it.
+    let receiverClaims: [(String, String)] = [
+      ("농협으로 50만원 보냈어요", "농협"),                 // to it, or by way of it
+      ("토스뱅크로 300만원 이체했는데", "토스뱅크"),
+      ("국민은행 직원이라는 사람이 알려준 110-234-567890 계좌로 320만원 보냈어요", "국민은행"),
+      ("I lost 500,000 won and then went to Shinhan Bank to report it", "Shinhan"),
+      ("I reported it to Kookmin Bank already", "Kookmin"),
+      ("I logged into Shinhan and sent 300,000 won", "Shinhan"),
+      ("신한은행 제 통장 번호는 110-234-567890 이고 300만원 보냈어요", "신한은행"),
+    ]
+    for (t, q) in receiverClaims {
+      XCTAssertNil(v.verify(ExtractionDraft(receiverBankQuote: q), against: t).receiverBankID.value, t)
+    }
+    // "어제", "이제", "실제", "아내" end in what looks like "제 " or "내 ".
+    for t in ["어제 국민은행 110-234-567890으로 320만 원 보냈어요", "아내 카카오뱅크 계좌로 50만원 보냈어요"] {
+      let q = t.contains("국민") ? "국민은행" : "카카오뱅크"
+      XCTAssertNil(v.verify(ExtractionDraft(senderBankQuote: q), against: t).senderBankID.value, t)
+      XCTAssertNotNil(v.verify(ExtractionDraft(receiverBankQuote: q), against: t).receiverBankID.value, t)
+    }
+    // "to a Kookmin account from my Shinhan account": Kookmin received.
+    let en = "I sent 1,000,000 won to a Kookmin account from my Shinhan account"
+    let r = v.verify(ExtractionDraft(senderBankQuote: "Shinhan", receiverBankQuote: "Kookmin"), against: en)
+    XCTAssertEqual(r.senderBankID.value, "shinhan")
+    XCTAssertEqual(r.receiverBankID.value, "kb")
+  }
+
+  func testMyOwnAccountNumberIsNotTheReceivingAccount() {
+    let own = [
+      "신한은행 통장 110-234-567890 에서 국민은행으로 320만원 보냈어요",
+      "신한은행 110-234-567890 계좌에서 국민은행으로 320만원 보냈어요",
+      "I sent 2,000,000 won from Shinhan account 110-234-567890 to a Kookmin account",
+    ]
+    for t in own { XCTAssertNil(v.codeOnly(t).receiverAccount.value, t) }
+    // The other way round still works.
+    XCTAssertEqual(
+      v.codeOnly("I sent 900,000 won from my Shinhan account to Kookmin 110-345-678901").receiverAccount.value,
+      "110-345-678901"
+    )
+    XCTAssertEqual(
+      v.codeOnly("제 신한은행 계좌에서 국민은행 110-234-567890으로 320만 원 보냈어요").receiverAccount.value,
+      "110-234-567890"
+    )
+  }
+
+  func testWordsThatOnlyLookLikeBanksAreNotListed() {
+    for t in [
+      "문자 링크 하나로 500만원을 잃었어요",
+      "우체국에서 온 문자 링크를 눌렀더니 300만원이 빠져나갔어요",
+      "국민은행 직원이라는 사람 전화를 받고 500만원을 보냈어요",
+      "국민으로서 너무 화가 납니다",
+    ] {
+      XCTAssertNil(v.codeOnly(t).unplacedBankIDs, t)
+    }
+    XCTAssertEqual(v.codeOnly("국민은행 계좌로 50만원 보냈어요").unplacedBankIDs, ["kb"])
+  }
+
+  func testTheSameAmountTwiceIsOneTransferUnlessTheWordsSayAgain() {
+    let once = "320만 원을 보냈어요. 그 320만 원 돌려받을 수 있나요?"
+    let d = ExtractionDraft(amountQuote: "320만 원", moreAmountQuotes: ["320만 원"])
+    XCTAssertEqual(v.verify(d, against: once).amountKRW.value, 3_200_000)
+    let again = "100만원 보냈고 100만원 더 보냈어요"
+    let d2 = ExtractionDraft(amountQuote: "100만원", moreAmountQuotes: ["100만원"])
+    XCTAssertEqual(v.verify(d2, against: again).amountKRW.value, 2_000_000)
   }
 
   func testAModelCannotSwapTheSides() {
@@ -508,10 +595,11 @@ final class PlannerTests: XCTestCase {
     r.kind = Checked(value: .loan, origin: .quoted)
     r.unplacedBankIDs = ["kb", "nh"]   // "nh" has no verified number in the test table
     let freeze = p.plan(for: r, now: Date(), language: .en).first { $0.id == "freeze" }!
-    XCTAssertEqual(freeze.calls.map(\.number), ["1588-0000", "112"])
-    XCTAssertTrue(freeze.calls[0].label.contains("named in your text"))
-    XCTAssertFalse(freeze.calls[0].label.contains("received"))
-    XCTAssertEqual(freeze.missingCalls, [])
+    // After the police number, and the prompt to choose the bank stays.
+    XCTAssertEqual(freeze.calls.map(\.number), ["112", "1588-0000"])
+    XCTAssertTrue(freeze.calls[1].label.contains("named in your text"))
+    XCTAssertFalse(freeze.calls[1].label.contains("received"))
+    XCTAssertEqual(freeze.missingCalls.count, 1)
     // A step that calls no bank does not gain one.
     r.kind = Checked(value: .goodsTrade, origin: .quoted)
     XCTAssertEqual(p.plan(for: r, now: Date(), language: .en).first?.calls, [])

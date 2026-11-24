@@ -245,15 +245,15 @@ public struct Planner: Sendable {
               ? (language == .ko ? "24시간" : "open 24 hours")
               : (language == .ko ? "안 받으면 바로 112" : "if no answer, call 112")
             let tag = language == .ko ? "글에 나온 은행" : "named in your text"
-            calls.insert(PlannedCall(
+            // After the police number: the app has not confirmed this bank's part.
+            calls.append(PlannedCall(
               label: "\(name) (\(tag)) · \(hours)", number: number,
               sourceNote: "\(bank.hotlineSource ?? "") · \(bank.verifiedOn ?? "")"
-            ), at: afterBanks)
-            afterBanks += 1
+            ))
             offeredNamed = true
           }
         }
-        if offeredNamed { missing = [] }
+        _ = (afterBanks, offeredNamed)
         let script: CallScript? = step.script == "freezeRequest"
           ? CallScript.freezeRequest(
             record: record, banks: banks, minutesSinceRead: minutesSinceRead

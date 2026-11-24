@@ -177,6 +177,10 @@ struct LedgerView: View {
   }
 
   private func detail(_ e: LedgerEntry) -> String {
+    if e.engine != .cloud, e.failed {
+      return model.s("The on-device model was asked and did not answer. Nothing was sent.",
+                     "기기 안 모델에 물었지만 답하지 않았습니다. 보낸 것이 없습니다.")
+    }
     if e.engine != .cloud {
       return model.s("Nothing was sent. The work was done on this phone.",
                      "보낸 것이 없습니다. 이 폰에서 처리했습니다.")
@@ -194,8 +198,14 @@ struct LedgerView: View {
       )
     }
     if e.publicTextOnly {
-      return model.s("Sent \(e.charactersSent) characters of official text. Nothing you wrote.",
-                     "공식 문장 \(e.charactersSent)자를 보냈습니다. 내가 쓴 글은 없습니다.")
+      let first = e.note == "deviceFirst"
+        ? model.s("This iPhone was tried first and did not answer, so Firebase AI Logic fell back to the cloud. ",
+                  "이 아이폰이 먼저 시도했으나 답하지 않아 Firebase AI Logic이 클라우드로 넘겼습니다. ")
+        : ""
+      return first + model.s(
+        "Sent \(e.charactersSent) characters of official text. Nothing you wrote.",
+        "공식 문장 \(e.charactersSent)자를 보냈습니다. 내가 쓴 글은 없습니다."
+      )
     }
     let hidden = e.masked.isEmpty
       ? model.s("no numbers needed hiding", "가릴 번호 없음")

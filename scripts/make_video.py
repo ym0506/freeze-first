@@ -1,34 +1,46 @@
 #!/usr/bin/env python3
-"""Lay English captions beside a recording made by `scripts/sim.sh demo`.
+"""Turn a recording made by `scripts/sim.sh demo` into the demo video.
 
     python3 scripts/make_video.py <raw.mp4> <out.mp4>
 
-Reads build/record_start.txt and build/marks.txt (written by sim.sh demo), so
-each caption appears when that part of the walkthrough starts. The captions say
-what is on screen; nothing here claims more than the recording shows.
+Reads build/record_start.txt and build/marks.txt (written by sim.sh demo). Each
+caption appears when that part of the walkthrough starts, stretches of waiting
+that the test marked with "cut:" are left out, and title cards are added at the
+start and the end. The captions say what is on screen; nothing here claims more
+than the recording shows.
 """
-import subprocess, sys, textwrap, pathlib, tempfile
+import pathlib, subprocess, sys, tempfile, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 W, H = 1920, 1080
-PAPER, INK, SOFT, RED, GREEN, BLUE = "#F4F1EC", "#151B26", "#5E6672", "#B93214", "#1F6B4F", "#1F52BF"
+PAPER, CARD, INK, SOFT = "#F4F1EC", "#FFFFFF", "#151B26", "#5E6672"
+RED, GREEN, BLUE, LINE = "#B93214", "#1F6B4F", "#1F52BF", "#D9D4CB"
+FOOT = "Built with Firebase AI Logic hybrid inference  ·  #BuildHybridAI"
 
+# key: (title, body, colour). The body is read in the time the part is on screen.
 CAPTIONS = {
-    "home": ("Freeze First", "The first hour after a money scam, in South Korea.", INK),
+    "home": ("Freeze First", "An iOS app for the hour after the transfer.", INK),
     "write": ("1  Write what happened", "In your own words, in English or Korean. Nothing you write leaves the phone unless you say so.", INK),
-    "noDevice": ("No on-device answer here", "In this recording the on-device model does not answer, and the app says so. Amounts, account numbers and times are still found by pattern.", RED),
-    "consent": ("2  The cloud is a choice", "Falling back to the cloud is a privacy decision. You see the exact text, with the account number hidden, before anything is sent.", BLUE),
-    "review": ("3  The model quotes, the app decides", "Every value is shown with the words it was read from. The model never supplies a number: code reads it from your own words.", GREEN),
-    "reviewDevice": ("2  Read on this iPhone", "Apple's on-device model, through Firebase AI Logic, reads the text. Every value is shown with the words it came from. Nothing left the phone.", GREEN),
-    "plan": ("4  Who to call, in order", "Steps and deadlines come from a sourced rulebook. Phone numbers come from a table checked against each bank's own page, never from a model.", RED),
+    "noDevice": ("The app tests the model before trusting it", "At launch it asks the on-device model one word. In this recording that model does not answer, so the app says so and reads by pattern.", INK),
+    "consent": ("2  The cloud is a choice", "You see the exact text, with the account number hidden, and what Google may do with it, before anything is sent.", BLUE),
+    "review": ("3  The model quotes, code reads", "Every value shows the words it came from, highlighted in your own text. The model never supplies a number.", GREEN),
+    "reviewDevice": ("2  Read on this iPhone", "Apple's on-device model, through Firebase AI Logic, reads the text. Every value shows the words it came from. Nothing left the phone.", GREEN),
+    "plan": ("4  Who to call, in order", "Phone numbers come from a table checked against each bank's own website, never from a model.", RED),
+    "hybrid": ("5  Hybrid inference, where it is safe", "The law's sentence holds no personal data, so Firebase AI Logic's HybridModel tries the iPhone first and falls back to the cloud. The label says which one answered.", BLUE),
     "script": ("What to say", "A script in Korean, built from a fixed template and the facts you confirmed, to read out or show to the bank.", INK),
-    "hybrid": ("5  Hybrid inference, where it is safe", "Official wording holds no personal data, so Firebase AI Logic's HybridModel may answer on the iPhone or fall back to the cloud. The badge says which one answered.", BLUE),
-    "deadline": ("The written form is due in 3 business days", "Counted in Korean time, with the law's own sentence one tap away.", RED),
-    "statement": ("6  The written statement", "Drafted from the confirmed facts. With the cloud option, numbers are hidden first and put back on the phone.", INK),
-    "ledger": ("7  What left this phone", "Every model call and how much was sent, including attempts that failed.", INK),
-    "end": ("Measured, with the misses", "26 held-out accounts, 208 fields. Pattern code alone: 129 correct, 3 wrong. With the cloud model: 186 correct, 3 wrong. Code, rulebook and sources are in the repository.", INK),
+    "deadline": ("The written form: 3 business days", "Counted in Korean time from the phone request.", RED),
+    "statement": ("6  The written statement", "With the cloud option you see the exact text first. Numbers are hidden, then put back on the phone.", INK),
+    "draft": ("The draft, in formal Korean", "Written by the cloud model from the confirmed facts, and yours to correct.", INK),
+    "ledger": ("7  What left this phone", "Every model request is listed, including the on-device ones that got no answer.", INK),
+    "goodsWrite": ("A different fraud", "Goods paid for that never arrived.", INK),
+    "goods": ("A different path", "The freeze law does not cover a sale that never arrived. The app knows the difference and gives the police route instead.", RED),
 }
+
+INTRO = [
+    (6.5, "A caller says he is a prosecutor.", "Twenty minutes later you have sent 3,200,000 won to a stranger's account."),
+    (8.0, "In Korea the bank can freeze that account.", "Money still in it can come back. But which number do you call, what do you say, and what is due three business days later?"),
+]
 
 
 def font(size, bold=False):
@@ -38,21 +50,99 @@ def font(size, bold=False):
 def panel(path, title, body, color):
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
-    x = 740
-    title_lines = textwrap.wrap(title, 22)
-    body_lines = textwrap.wrap(body, 36)
-    height = len(title_lines) * 100 + 36 + len(body_lines) * 70
+    x = 700
+    title_lines = textwrap.wrap(title, 24)
+    body_lines = textwrap.wrap(body, 38)
+    height = len(title_lines) * 96 + 36 + len(body_lines) * 68
     y = max(190, (H - height) // 2)
     d.text((x, y - 80), "FREEZE FIRST", font=font(30, True), fill=SOFT)
     for line in title_lines:
-        d.text((x, y), line, font=font(82, True), fill=color)
-        y += 100
+        d.text((x, y), line, font=font(78, True), fill=color)
+        y += 96
     y += 36
     for line in body_lines:
-        d.text((x, y), line, font=font(50), fill=INK)
-        y += 70
-    d.text((x, H - 110), "Built with Firebase AI Logic hybrid inference  ·  #BuildHybridAI", font=font(28), fill=SOFT)
+        d.text((x, y), line, font=font(48), fill=INK)
+        y += 68
+    d.text((x, H - 100), FOOT, font=font(28), fill=SOFT)
     img.save(path)
+
+
+def title_card(path, title, body):
+    img = Image.new("RGB", (W, H), PAPER)
+    d = ImageDraw.Draw(img)
+    x, y = 200, 300
+    for line in textwrap.wrap(title, 34):
+        d.text((x, y), line, font=font(92, True), fill=INK)
+        y += 112
+    y += 40
+    for line in textwrap.wrap(body, 52):
+        d.text((x, y), line, font=font(56), fill=SOFT)
+        y += 78
+    img.save(path)
+
+
+def lanes_card(path):
+    img = Image.new("RGB", (W, H), PAPER)
+    d = ImageDraw.Draw(img)
+    d.text((140, 110), "Falling back to the cloud means text leaves the phone.", font=font(60, True), fill=INK)
+    d.text((140, 190), "So Freeze First uses Firebase AI Logic hybrid inference in two lanes.", font=font(44), fill=SOFT)
+    boxes = [
+        (140, GREEN, "What you wrote", ["Apple's on-device model first.", "The cloud only after you see the", "masked text and agree.", "No silent fallback."]),
+        (1000, BLUE, "Official wording", ["No personal data, so HybridModel:", "on-device first, Gemini in the", "cloud if the phone cannot.", "The label says which answered."]),
+    ]
+    for x, color, head, lines in boxes:
+        d.rounded_rectangle((x, 320, x + 780, 900), radius=36, fill=CARD, outline=LINE, width=3)
+        d.text((x + 50, 370), head, font=font(64, True), fill=color)
+        y = 480
+        for line in lines:
+            d.text((x + 50, y), line, font=font(44), fill=INK)
+            y += 70
+    d.text((140, H - 100), FOOT, font=font(28), fill=SOFT)
+    img.save(path)
+
+
+def end_card(path):
+    img = Image.new("RGB", (W, H), PAPER)
+    d = ImageDraw.Draw(img)
+    d.text((140, 90), "Measured, with the misses", font=font(72, True), fill=INK)
+    d.text((140, 185), "26 held-out fictional reports, 208 fields. A wrong value is counted apart from a missing one.", font=font(36), fill=SOFT)
+    rows = [("", "Correct", "Missing", "Wrong")] + [tuple(r) for r in RESULTS]
+    y = 290
+    for i, row in enumerate(rows):
+        if i:
+            d.line((140, y - 16, 1780, y - 16), fill=LINE, width=3)
+        d.text((140, y), row[0], font=font(46, i == 0), fill=INK)
+        for j, cell in enumerate(row[1:]):
+            d.text((1060 + j * 260, y), cell, font=font(46, True), fill=SOFT if i == 0 else INK)
+        y += 96
+    notes = [
+        "Each line is one run. On-device has not been measured: the model has not answered on this Mac.",
+        "62 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
+        "Code, rules, sources and the evaluation log are in the repository linked on this page.",
+    ]
+    y += 30
+    for n in notes:
+        d.text((140, y), n, font=font(34), fill=SOFT if n is not notes[-1] else INK)
+        y += 58
+    d.text((140, H - 100), FOOT, font=font(28), fill=SOFT)
+    img.save(path)
+
+
+# Filled from docs/EVAL_LOG.md; one line per configuration that was run.
+RESULTS = [
+    ["Pattern code only, no model", "129", "76", "3"],
+    ["Cloud model, masked text", "186", "19", "3"],
+    ["On-device model", "not run", "", ""],
+]
+
+
+def run(cmd):
+    subprocess.run(cmd, check=True)
+
+
+def still(png, seconds, out):
+    run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-t", f"{seconds:.2f}", "-i", str(png),
+         "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(out)])
 
 
 def main():
@@ -63,30 +153,50 @@ def main():
         _, t, key = line.split()
         marks.append((float(t) - start, key))
     marks.sort()
-    stop = next(t for t, k in marks if k == "stop")
-    begin = max(0.0, marks[0][0] - 0.5)
-    shown = [(t, k) for t, k in marks if k in CAPTIONS]
+    if not marks or marks[-1][1] != "stop":
+        sys.exit("the walkthrough did not reach its end (no 'stop' mark); record it again")
     tmp = pathlib.Path(tempfile.mkdtemp())
-    inputs, filters = ["-ss", f"{begin:.2f}", "-to", f"{stop:.2f}", "-i", raw], []
-    last = "bg0"
-    for i, (t, key) in enumerate(shown):
-        p = tmp / f"p{i}.png"
-        panel(p, *CAPTIONS[key])
-        inputs += ["-loop", "1", "-t", f"{stop - begin:.2f}", "-i", str(p)]
-        a = t - begin
-        b = (shown[i + 1][0] - begin) if i + 1 < len(shown) else stop - begin
-        if i == 0:
-            filters.append(f"[1:v]format=yuv420p[bg0]")
-        else:
-            filters.append(f"[{last}][{i + 1}:v]overlay=enable='between(t,{a:.2f},{b:.2f})'[bg{i}]")
-            last = f"bg{i}"
-    filters.append("[0:v]scale=-2:980,setsar=1[phone]")
-    filters.append(f"[{last}][phone]overlay=x=150:y=50:shortest=1[v]")
-    cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(filters),
-           "-map", "[v]", "-r", "30", "-c:v", "libx264", "-crf", "22", "-preset", "medium",
-           "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
-    subprocess.run(cmd, check=True)
-    print(f"{out}: {stop - begin:.0f} s, {len(shown)} captions")
+    clips = []
+
+    for i, (seconds, title, body) in enumerate(INTRO):
+        png = tmp / f"intro{i}.png"
+        title_card(png, title, body)
+        clips.append(tmp / f"a{i}.mp4")
+        still(png, seconds, clips[-1])
+    lanes_card(tmp / "lanes.png")
+    clips.append(tmp / "a_lanes.mp4")
+    still(tmp / "lanes.png", 10.0, clips[-1])
+
+    caption, shown = None, 0
+    for i, (t, key) in enumerate(marks[:-1]):
+        if key in CAPTIONS:
+            caption = key
+        end = marks[i + 1][0]
+        if key.startswith("cut:") or key in ("end", "stop") or caption is None or end - t < 0.3:
+            continue
+        png = tmp / f"p_{caption}.png"
+        if not png.exists():
+            panel(png, *CAPTIONS[caption])
+            shown += 1
+        clip = tmp / f"c{i:02d}.mp4"
+        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-to", f"{end:.2f}", "-i", raw,
+             "-loop", "1", "-t", f"{end - t:.2f}", "-i", str(png), "-filter_complex",
+             "[0:v]scale=-2:1040,setsar=1[phone];[1:v][phone]overlay=x=110:y=20:shortest=1[v]",
+             "-map", "[v]", "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(clip)])
+        clips.append(clip)
+
+    end_card(tmp / "end.png")
+    clips.append(tmp / "z_end.mp4")
+    still(tmp / "end.png", 12.0, clips[-1])
+
+    listing = tmp / "list.txt"
+    listing.write_text("".join(f"file '{c}'\n" for c in clips))
+    run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
+         "-c:v", "libx264", "-crf", "22", "-preset", "medium", "-pix_fmt", "yuv420p",
+         "-movflags", "+faststart", out])
+    length = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
+                            capture_output=True, text=True).stdout.strip()
+    print(f"{out}: {float(length):.0f} s, {shown} captions, {len(clips)} clips")
 
 
 if __name__ == "__main__":

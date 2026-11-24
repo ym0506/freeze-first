@@ -35,17 +35,34 @@ public struct Verifier: Sendable {
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .filter { !$0.isEmpty }
     if let first = amountQuotes.first, Parsers.contains(text, quote: first) {
-      var left = Parsers.money(in: text).map(\.amountKRW)
+      var left = Parsers.money(in: text)
+      var counted: [Int] = []
       var total = 0
       var allRead = true
+      let ns = text.lowercased() as NSString
       for quote in amountQuotes {
         guard Parsers.contains(text, quote: quote),
               let m = Parsers.onlyAmount(in: quote),
-              let at = left.firstIndex(of: m.amountKRW) else {
+              let at = left.firstIndex(where: { $0.amountKRW == m.amountKRW }) else {
           allRead = false
           break
         }
-        left.remove(at: at)
+        let place = left.remove(at: at).range
+        // The same amount a second time counts only when the words around it
+        // say it was sent again. "320만 원을 보냈어요. 그 320만 원 돌려받을 수
+        // 있나요" and "320만 원(3,200,000 won)" state one transfer, not two.
+        if counted.contains(m.amountKRW) {
+          let before = ns.substring(with: NSRange(
+            location: max(0, place.location - 14), length: min(14, place.location)
+          ))
+          let afterStart = min(ns.length, place.location + place.length)
+          let after = ns.substring(with: NSRange(location: afterStart, length: min(8, ns.length - afterStart)))
+          let againBefore = ["또", "추가", "다시", "한 번 더", "한번 더", "another", "again", "second", "more"]
+          let againAfter = ["더", "추가", "more", "again"]
+          guard againBefore.contains(where: { before.contains($0) })
+            || againAfter.contains(where: { after.contains($0) }) else { continue }
+        }
+        counted.append(m.amountKRW)
         total += m.amountKRW
       }
       if allRead {
@@ -91,8 +108,7 @@ public struct Verifier: Sendable {
     // without a model, so the plan can still offer its number. Code does not
     // put a bank on a side by itself: a trial of that on unseen accounts added
     // wrong values, and for the freeze request the law accepts either bank.
-    var named: [String] = []
-    for m in banks.mentions(in: text) where !named.contains(m.bankID) { named.append(m.bankID) }
+    let named = namedBanks(in: text)
     let placed = [record.senderBankID.value, record.receiverBankID.value]
     let unplacedNow = ((record.unplacedBankIDs ?? []) + named).reduce(into: [String]()) { out, id in
       if !placed.contains(id), !out.contains(id) { out.append(id) }
@@ -131,6 +147,30 @@ public struct Verifier: Sendable {
   /// The bank a quote points at: the quote must be in the text, and exactly one
   /// bank must be named inside the quoted words, read in the context of the
   /// whole text (so "국민" counts in "국민으로 보냈어요" but not in "국민연금").
+  /// Banks the text names as banks. Stricter than `mentions`: a short name that
+  /// is also an ordinary word ("하나", "국민", "우체국", "credit union") counts
+  /// only with a bank word straight after it, and "국민은행 직원이라는 사람" names
+  /// someone claiming to be the bank, not a bank the money went through.
+  private func namedBanks(in text: String) -> [String] {
+    let hay = text.lowercased() as NSString
+    let bankWords = ["은행", "뱅크", "계좌", "통장", " 계좌", " 통장", " bank", " account"]
+    let claimWords = [
+      "직원", "사칭", "이라고", "라고", "이라며", "라며", "이라는", "라는", "이라면서", "라면서",
+      "'s ", "’s ", "staff", "employee", "officer", "fraud team",
+    ]
+    var out: [String] = []
+    for m in banks.mentions(in: text) where !out.contains(m.bankID) {
+      let end = min(hay.length, m.location + (m.alias as NSString).length)
+      let after = hay.substring(with: NSRange(location: end, length: min(14, hay.length - end)))
+      if BankDirectory.ambiguous.contains(m.alias) || m.alias == "credit union",
+         !bankWords.contains(where: { after.hasPrefix($0) }) { continue }
+      let tail = after.trimmingCharacters(in: .whitespaces)
+      if claimWords.contains(where: { tail.hasPrefix($0) || after.hasPrefix($0) }) { continue }
+      out.append(m.bankID)
+    }
+    return out
+  }
+
   private func sideIsShown(_ side: BankSide, bankID: String, text: String) -> Bool {
     let all = banks.mentions(in: text)
     return all.filter { $0.bankID == bankID }.contains { mention in
