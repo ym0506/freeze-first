@@ -14,7 +14,7 @@ on-device model did not answer, so the reading shown is the consented cloud read
 
 ## What has been run, and what has not
 
-| Part | State on 21 November 2026 |
+| Part | State on 24 November 2026 |
 |---|---|
 | Pattern code, quote checks, masking, rule engine | 68 unit tests pass |
 | Cloud model through Firebase AI Logic, App Check enforced | Run and measured (below) |
