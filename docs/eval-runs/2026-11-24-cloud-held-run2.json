@@ -1,0 +1,421 @@
+{
+  "caseCount" : 26,
+  "cloudModel" : "gemini-3.5-flash-lite",
+  "device" : "iPhone iPhone 17 Pro",
+  "finishedAt" : "2026-11-24T02:31:01Z",
+  "onDeviceStatus" : "available",
+  "phones" : [
+
+  ],
+  "runs" : [
+    {
+      "engine" : "cloud",
+      "scores" : [
+        {
+          "caseID" : "K02",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.33785605430603
+        },
+        {
+          "caseID" : "K03",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 2.363012909889221
+        },
+        {
+          "caseID" : "K04",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 4.896770000457764
+        },
+        {
+          "caseID" : "K06",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "missed",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 4.7602379322052
+        },
+        {
+          "caseID" : "K07",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "missed",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "missed",
+            "senderBank" : "missed",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.252161026000977
+        },
+        {
+          "caseID" : "K09",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.097908973693848
+        },
+        {
+          "caseID" : "K11",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "missed",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.461452960968018
+        },
+        {
+          "caseID" : "K13",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.055796027183533
+        },
+        {
+          "caseID" : "K14",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 3.5276730060577393
+        },
+        {
+          "caseID" : "K16",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 14.726561069488525
+        },
+        {
+          "caseID" : "K18",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "missed",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 3.153646945953369
+        },
+        {
+          "caseID" : "K19",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "wrong",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.763628005981445
+        },
+        {
+          "caseID" : "K20",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "wrong",
+            "senderBank" : "missed",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 3.0887858867645264
+        },
+        {
+          "caseID" : "K22",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "missed",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "missed",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.219419002532959
+        },
+        {
+          "caseID" : "K23",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.43956995010376
+        },
+        {
+          "caseID" : "K24",
+          "engine" : "cloud",
+          "error" : "internalError(underlying: FirebaseAILogic.BackendError(httpResponseCode: 500, message: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\", status: FirebaseAILogic.RPCStatus.internalError, details: []))",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "missed",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 9.930310010910034
+        },
+        {
+          "caseID" : "K26",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.963150978088379
+        },
+        {
+          "caseID" : "E02",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 4.951485991477966
+        },
+        {
+          "caseID" : "E04",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.107293963432312
+        },
+        {
+          "caseID" : "E05",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.666494011878967
+        },
+        {
+          "caseID" : "E07",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "wrong",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.0123289823532104
+        },
+        {
+          "caseID" : "E08",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 3.74085009098053
+        },
+        {
+          "caseID" : "E10",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "missed",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "missed",
+            "senderBank" : "missed",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 7.044577956199646
+        },
+        {
+          "caseID" : "E12",
+          "engine" : "cloud",
+          "error" : "internalError(underlying: FirebaseAILogic.BackendError(httpResponseCode: 429, message: \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https:\/\/aistudio.google.com\/docs\/rate-limits. To monitor your current usage, head to: https:\/\/ai.dev\/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com\/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https:\/\/aistudio.google.com\/docs\/rate-limits.\\nPlease retry in 10.287796259s.\", status: FirebaseAILogic.RPCStatus.resourceExhausted, details: [Firebase",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "missed",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "missed"
+          },
+          "seconds" : 2.2714279890060425
+        },
+        {
+          "caseID" : "E13",
+          "engine" : "cloud",
+          "error" : "internalError(underlying: FirebaseAILogic.BackendError(httpResponseCode: 429, message: \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https:\/\/aistudio.google.com\/docs\/rate-limits. To monitor your current usage, head to: https:\/\/ai.dev\/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com\/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https:\/\/aistudio.google.com\/docs\/rate-limits.\\nPlease retry in 5.114561067s.\", status: FirebaseAILogic.RPCStatus.resourceExhausted, details: [FirebaseA",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "missed",
+            "kind" : "missed",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "missed",
+            "senderBank" : "missed",
+            "sharedIdentity" : "missed"
+          },
+          "seconds" : 5.04298198223114
+        },
+        {
+          "caseID" : "E14",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 6.39226508140564
+        }
+      ],
+      "summary" : {
+        "cases" : 26,
+        "correct" : 185,
+        "errors" : 3,
+        "medianSeconds" : 5.107293963432312,
+        "missed" : 20,
+        "wrong" : 3
+      }
+    }
+  ],
+  "split" : "held",
+  "startedAt" : "2026-11-24T02:28:41Z",
+  "system" : "iOS 26.5"
+}

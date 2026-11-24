@@ -49,6 +49,7 @@ final class DemoWalkthrough: XCTestCase {
     let read = app.buttons["readButton"]
     reveal(read)
     read.tap()
+    mark("cut:reading")
     XCTAssertTrue(app.buttons["showStepsButton"].waitForExistence(timeout: 90))
     let cloudOffer = app.buttons["cloudReadButton"]
     guard cloudOffer.waitForExistence(timeout: 2) else { return false }
@@ -92,8 +93,8 @@ final class DemoWalkthrough: XCTestCase {
     //    cloud, showing the exact masked text first.
     let usedCloud = readAndConfirm(showConsentFor: 8)
     mark(usedCloud ? "review" : "reviewDevice")
-    pause(7)
-    slowScroll(2, hold: 2.6)
+    pause(6)
+    slowScroll(2, hold: 2.2)
     let showSteps = app.buttons["showStepsButton"]
     reveal(showSteps)
     pause(0.8)

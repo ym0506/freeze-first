@@ -16,72 +16,80 @@ on-device model did not answer, so the reading shown is the consented cloud read
 
 | Part | State on 21 November 2026 |
 |---|---|
-| Pattern code, quote checks, masking, rule engine | 60 unit tests pass |
+| Pattern code, quote checks, masking, rule engine | 68 unit tests pass |
 | Cloud model through Firebase AI Logic, App Check enforced | Run and measured (below) |
 | Hybrid fallback (`HybridModel`, on-device first, then cloud) | Run: the on-device attempt failed and the cloud answered |
-| The whole flow in the app | A recorded UI test walks through it: `scripts/sim.sh demo` |
-| On-device model (Apple Foundation Models through Firebase AI Logic) | **Code written, not yet answered once.** The development Mac has Apple Intelligence off; the simulator reports the model as available and every request fails. The app detects this and says so on its first screen. |
+| The whole flow in the app, in English and in Korean | A recorded UI test walks through it and fails if a model answer does not come back: `scripts/sim.sh demo` |
+| Release configuration | Builds for the simulator. Not installed on a phone; App Attest not exercised. |
+| On-device model (Apple Foundation Models through Firebase AI Logic) | **The code is written, but the model has not answered once.** The development Mac has Apple Intelligence off; the simulator reports the model as available and every request fails. The app detects this and says so on its first screen. |
 
-Everything below that describes the on-device model describes what the code does when the
-model answers. Nothing about it has been measured.
+Where the sections below talk about the on-device model, they say what the code does when
+the model answers. None of that has been measured.
 
 ## The problem
 
-Someone posing as a prosecutor calls. Twenty minutes later you have sent 3,200,000 won to a
-stranger's account. Korean law lets you ask the bank to freeze that account, and money that is
-still there can come back to you. Money that has already been withdrawn cannot. So the minutes
-after the transfer matter, and they are the minutes in which people do not know which number
-to call, what to say, or that a written form is due a few days later.
+Take one case. Someone posing as a prosecutor calls, and twenty minutes later you have sent
+3,200,000 won to a stranger's account. Korean law lets you ask the bank to freeze that
+account, and money that is still there can come back to you, but money already withdrawn
+cannot. So the minutes after the transfer matter. That is also when people do not know which
+number to call, what to say, or that a written form is due within three business days of
+the phone request.
 
-Tools that check a suspicious message before you pay are common. This one is for after.
+This app is for the time after you have paid, not for checking a message before you pay.
 
 ## What the app does
 
-1. **You write what happened**, in Korean or English. A foreign resident can write in
+1. You write what happened, in Korean or English. A foreign resident can write in
    English and still get a Korean script to read to the bank.
-2. **The text is read into a small record**: kind of fraud, amount, which bank the money
+2. The text is read into a small record: kind of fraud, amount, which bank the money
    left, which bank it went to, when, whether you installed something or gave out ID
    details. The on-device model is asked first. If it cannot answer, pattern code fills
-   what it can, and a cloud read is offered. Each value is shown with the words it was read
+   what it can (an amount, an account number, a time, and the banks your text names), and
+   a cloud read is offered. Each value is shown with the words it was read
    from, highlighted in your own text, and you can correct it.
-3. **The app shows your steps**, chosen by plain rules from a sourced rulebook: who to call
+3. The app shows your steps, chosen by plain rules from a sourced rulebook: who to call
    first, what to say, the written application and its deadline, and what to lock down if
-   you shared ID details. A sale that never arrived gets a different path, because the
-   payment-freeze law does not cover it.
-4. **You can draft the written statement** in formal Korean, on the phone or, if you choose,
+   you shared ID details. Goods you paid for that never arrived get a different path,
+   because the payment-freeze law does not cover them.
+4. You can draft the written statement in formal Korean, on the phone or, if you choose,
    with the cloud model after account and phone numbers have been hidden.
 
 ## How Firebase AI Logic hybrid inference is used
 
-Falling back to the cloud is a privacy decision, so the app splits its requests into two
-lanes and uses hybrid inference differently in each.
+A fallback to the cloud means text leaves the phone. That is fine for official wording and
+not for what you wrote, so the app splits its requests into two lanes and uses hybrid
+inference differently in each.
 
 | | Private lane | Public lane |
 |---|---|---|
-| What is in the request | Your own account of what happened | Official wording only, no personal data |
+| What is in the request | What you wrote about what happened | Official wording only, no personal data |
 | On device | Apple's model through `FirebaseAI.SystemLanguageModel` | First choice |
 | Cloud | Only after you see the exact masked text and agree | Automatic fallback through `HybridModel` |
-| Used for | Reading your account; drafting your statement | Putting an official sentence in plain words |
+| Used for | Reading what you wrote; drafting your statement | Putting an official sentence in plain words |
 
-- **Public lane.** Each step has a button that puts its official sentence in plain words
-  through `HybridModel(primary: on-device, secondary: cloud)`. The request holds nothing you
-  wrote, so automatic fallback is safe. The answer is labelled with the model that gave it,
-  read from the response, and says when the phone was tried first and the cloud answered.
-- **Private lane, reading.** The on-device model is asked with structured output
-  (`@Generable`). A cloud read is offered, never taken silently: you see the text with
-  numbers replaced by placeholders such as `[ACCOUNT-1]`, and what Google's terms allow it to
-  do with that text, before anything is sent.
-- **Private lane, statement.** On the device by default. With your consent the cloud model
+- In the public lane each step can put its official sentence, which is in Korean, in plain
+  words through `HybridModel(primary: on-device, secondary: cloud)`. In English the
+  sentence behind the urgent call is rewritten without being asked for; elsewhere it is a
+  button. The answer shows which model gave it (the app reads the model name from the
+  response). When the on-device model was reported available and a cloud model answered,
+  the app says the phone was tried first; that is an inference from those two facts.
+- To read what you wrote, the on-device model is asked with structured output
+  (`@Generable`). The app only offers a cloud read. Before anything is sent you see the text
+  with numbers replaced by placeholders such as `[ACCOUNT-1]`, and what Google's terms allow
+  Google to do with it.
+- The statement is drafted on the device by default. With your consent the cloud model
   writes it from the masked text and the real numbers are put back on the phone. If the
   cloud fails, the app says the text had already been sent and tries the on-device model
   when there is one.
 - `HybridModel` is deliberately kept out of the private lane. Its fallback is silent, so
   after a failed cloud attempt the app could not say truthfully whether your text had left
-  the phone. There the app calls one model, records the attempt before sending, and falls
-  back in the open.
-- **What left this phone** lists each model request and how many characters were sent. A
-  request is written down before it goes out, so one that fails stays listed. A repeat of
-  the same request (see below) is not listed twice.
+  the phone. In the private lane the app calls one model, records the attempt before
+  sending, and tells you if it falls back.
+- The screen called "What left this phone" lists each model request, on the device or in
+  the cloud, and how many characters were sent. A request is written down before it goes
+  out, so one that fails stays listed. When an empty answer is asked for again, the second
+  sending gets its own line. The one repeat that is not listed separately is a request
+  refused for a just-issued App Check token and sent again.
 - At launch the app sends the on-device model a one-word test with a fixed prompt. If the
   system reports the model as available and it does not answer, the first screen says that
   instead of "ready".
@@ -90,15 +98,17 @@ All inference goes through Firebase AI Logic (`App/AI/FirebaseAIService.swift`;
 `FoundationModels` is imported only for the `@Generable` macro). App Check is installed
 before Firebase starts. Development builds use the debug provider, which is the only one
 exercised so far; release builds are set to use App Attest. Cloud requests give up after 25
-to 45 seconds, and a request refused for a just-issued App Check token, or answered with an
-empty shape, is sent once more. The cloud model name has a default in code and can be
-overridden through Remote Config, which is contacted only on the way to a cloud request.
+to 45 seconds, and a request that was refused for a just-issued App Check token, or that
+came back with every field empty, is sent once more. The cloud model name has a default in
+code. A Remote Config value replaces it if one is set; none has been set, so that path is
+written and not exercised. Remote Config is contacted before a cloud or hybrid request,
+for three seconds at most, and never at launch.
 There is no account, no database and no Analytics SDK. The incident is stored only on the
 phone, with iOS complete file protection, and is excluded from backups.
 
-## The model quotes, the app decides
+## Where the numbers come from
 
-A phone number or a deadline that is wrong is worse than none. So:
+A wrong phone number or deadline is worse than a missing one, so the app works like this:
 
 - For the record, the model never supplies a number. It quotes the words that state the
   amount and code parses them. The quote must be in your text, must hold exactly one amount,
@@ -109,7 +119,10 @@ A phone number or a deadline that is wrong is worse than none. So:
   "found by pattern".
 - A bank the model points at must be named in your text, and it is put on the sending or
   the receiving side only when the words next to its name say which ("from my … account",
-  "to …"). If they do not, the app says it saw the bank and asks you where it belongs.
+  "sent … to …"). If they do not, the app says it saw the bank and asks you where it
+  belongs. Its number is still offered in the steps, after the police number and labelled
+  "named in your text", because the freeze request may go to either bank. Code alone never
+  puts a bank on a side: that was tried and dropped when it added wrong values.
 - The kind of fraud and how the money was sent need a quote too, and both can be corrected
   on the review screen.
 - Bank numbers come only from a table. Each of the 19 was found on the bank's own website
@@ -119,19 +132,22 @@ A phone number or a deadline that is wrong is worse than none. So:
   sources.
 - Steps and deadlines come from a rulebook in which every step cites a source and the
   sentence relied on, and a test fails if a step has none or states a number its sources do
-  not. The quotes were compared with the pages by hand; nothing checks them automatically.
+  not. The sentences of the Act and its decree were read on the national law site. The
+  quotes from press releases and the bank pages were each read once on the page. Nothing
+  re-checks any of them automatically.
 - The call script is a fixed template filled with the facts you confirmed.
 - A model writes prose in two places: the plain-words rewrite of official text, and the
   draft statement. A rewrite containing a number that is not in the original is not shown.
-  A draft containing a number that is not in your account gets a warning, and the text is
-  yours to edit. Both checks look at digits; a number spelled out in words would pass.
+  A draft containing a number that is not in what you wrote gets a warning, and you can
+  edit the text. Both checks look at digits; a number spelled out in words would pass.
 
 ## Measured so far
 
-26 fictional accounts, 8 fields each (208 fields), kept apart from the 14 used while writing
-the rules. They were not read when rules were written, and their totals were looked at
-twice: after the first cloud run, and after the bank-side rule that the first run led to. A
-wrong value is counted apart from a missing one, because a wrong value is the worse outcome.
+26 fictional reports of fraud, 8 fields each (208 fields), kept apart from the 14 used while
+writing the rules. Nobody read them while the rules were being written. Their totals were
+looked at twice, once after the first cloud run and once after the bank-side rule that the
+first run led to. Wrong values are counted separately from missing ones, since a wrong one
+does more harm.
 
 | | Correct | Missing | Wrong |
 |---|---|---|---|
@@ -139,7 +155,7 @@ wrong value is counted apart from a missing one, because a wrong value is the wo
 | Cloud model (`gemini-3.5-flash-lite`, masked text) | 186 | 19 | 3 |
 | On-device model | not yet run | | |
 
-Of the 24 accounts where there is a kind of fraud to name, pattern code names none and the
+Of the 24 reports where there is a kind of fraud to name, pattern code names none and the
 cloud model names 22 correctly.
 
 An earlier run of the cloud model scored 193 correct with 6 wrong. Four of those six were
@@ -172,19 +188,20 @@ scripts/sim.sh demo demo.mp4 en         # the UI walkthrough, recorded
 
 - South Korea only. The rules are data (`App/Resources/rulebook.json`), but the parsing of
   amounts and times, the cues for which side a bank is on and the call script are written
-  for Korean and for Korean banking, so another country means code as well as data.
+  for Korean and for Korean banking, so supporting another country would need new code as
+  well as new data.
 - It gives information from official sources. It is not legal advice, and the bank or the
   police decide what happens to a request.
-- The test accounts are fictional. They were written to resemble common fraud types, not
+- The test reports are fictional. They were written to resemble common fraud types, not
   collected from victims.
-- Names and places in your text are not masked before a cloud request. That is why the app
-  shows the exact text and asks.
+- Names and places in your text are not masked before a cloud request, so the app shows you
+  the exact text and asks first.
 - The default setup uses the no-cost Gemini Developer API tier. Under Google's terms for
   unpaid use, text sent to the cloud may be used to improve Google's products and may be
   read by human reviewers; both cloud screens say so and link to the terms. A real release
   should use a billing-enabled project, where the paid terms apply.
-- Pattern code can still be wrong: with no model, an account that states one amount is read
-  as having sent that amount, even if it was only an offer. Such values are marked "found by
+- Pattern code can still be wrong: with no model, if your text states only one amount, the
+  app takes it as the amount you sent, even if it was only an offer. Such values are marked "found by
   pattern" for you to confirm.
 - iOS 26 only, and the SDK is pinned to firebase-ios-sdk 12.19.3: version 13 moved hybrid
   inference to an interface that needs Xcode 27. On-device inference needs Apple

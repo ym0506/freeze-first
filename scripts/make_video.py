@@ -116,8 +116,8 @@ def end_card(path):
             d.text((1060 + j * 260, y), cell, font=font(46, True), fill=SOFT if i == 0 else INK)
         y += 96
     notes = [
-        "Each line is one run. On-device has not been measured: the model has not answered on this Mac.",
-        "62 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
+        "On-device has not been measured: the model has not answered on this Mac.",
+        "68 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
         "Code, rules, sources and the evaluation log are in the repository linked on this page.",
     ]
     y += 30
@@ -131,7 +131,7 @@ def end_card(path):
 # Filled from docs/EVAL_LOG.md; one line per configuration that was run.
 RESULTS = [
     ["Pattern code only, no model", "129", "76", "3"],
-    ["Cloud model, masked text", "186", "19", "3"],
+    ["Cloud model, masked text, 3 runs", "183–192", "13–22", "3"],
     ["On-device model", "not run", "", ""],
 ]
 
@@ -157,6 +157,12 @@ def main():
         sys.exit("the walkthrough did not reach its end (no 'stop' mark); record it again")
     tmp = pathlib.Path(tempfile.mkdtemp())
     clips = []
+    # A screen recording holds no frames while the screen is still, so a clip cut
+    # from it would start empty. Fill it to a constant 30 frames a second first.
+    steady = tmp / "steady.mp4"
+    run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-vf", "fps=30,tpad=stop_mode=clone:stop_duration=60,scale=-2:1040,setsar=1",
+         "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(steady)])
+    raw = str(steady)
 
     for i, (seconds, title, body) in enumerate(INTRO):
         png = tmp / f"intro{i}.png"
@@ -165,7 +171,7 @@ def main():
         still(png, seconds, clips[-1])
     lanes_card(tmp / "lanes.png")
     clips.append(tmp / "a_lanes.mp4")
-    still(tmp / "lanes.png", 10.0, clips[-1])
+    still(tmp / "lanes.png", 9.0, clips[-1])
 
     caption, shown = None, 0
     for i, (t, key) in enumerate(marks[:-1]):
@@ -181,13 +187,13 @@ def main():
         clip = tmp / f"c{i:02d}.mp4"
         run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-to", f"{end:.2f}", "-i", raw,
              "-loop", "1", "-t", f"{end - t:.2f}", "-i", str(png), "-filter_complex",
-             "[0:v]scale=-2:1040,setsar=1[phone];[1:v][phone]overlay=x=110:y=20:shortest=1[v]",
+             "[1:v][0:v]overlay=x=110:y=20:shortest=1[v]",
              "-map", "[v]", "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(clip)])
         clips.append(clip)
 
     end_card(tmp / "end.png")
     clips.append(tmp / "z_end.mp4")
-    still(tmp / "end.png", 12.0, clips[-1])
+    still(tmp / "end.png", 10.0, clips[-1])
 
     listing = tmp / "list.txt"
     listing.write_text("".join(f"file '{c}'\n" for c in clips))

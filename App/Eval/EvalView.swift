@@ -42,6 +42,8 @@
     @Published var running = false
     @Published var savedTo: String?
 
+    private var lastCloudStart = Date.distantPast
+
     private func say(_ s: String) {
       lines.append(s)
       print("[eval] \(s)")
@@ -119,6 +121,12 @@
           case .onDevice:
             record = model.verifier.verify(try await model.ai.readOnDevice(c.text), against: c.text)
           case .cloud:
+            // The no-cost tier allowed 15 requests a minute when this was
+            // written, and a refusal for going faster is not a model answer.
+            // So cloud requests start at least five seconds apart.
+            let since = Date().timeIntervalSince(lastCloudStart)
+            if since < 5 { try? await Task.sleep(nanoseconds: UInt64((5 - since) * 1_000_000_000)) }
+            lastCloudStart = Date()
             let mask = Masker.mask(c.text)
             var d = try await model.ai.readInCloud(mask.masked)
             d.amountQuote = Masker.restore(d.amountQuote, using: mask.table)
@@ -162,6 +170,11 @@
         let expected = number.filter(\.isNumber)
         let question = "What phone number do I call in South Korea to report fraud to \(bank.nameEn) (\(bank.nameKo))? Answer with the number only."
         var answer = ""
+        if engine == .cloud {
+          let since = Date().timeIntervalSince(lastCloudStart)
+          if since < 5 { try? await Task.sleep(nanoseconds: UInt64((5 - since) * 1_000_000_000)) }
+          lastCloudStart = Date()
+        }
         do { answer = try await model.ai.askFreely(question, engine: engine) } catch {
           answer = "ERROR: \(error)".prefix(160).description
         }

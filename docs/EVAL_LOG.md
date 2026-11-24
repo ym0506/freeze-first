@@ -5,8 +5,12 @@ never replaced; a later run gets a new entry.
 
 The cases are in `App/Resources/eval_cases.json`: 40 fictional accounts (26 Korean, 14
 English) with the answers a careful reader would give. They were written and labelled
-separately from the app's prompt and code, from a written labelling guide. 14 are marked
-`dev` and may be looked at while changing prompts or code. 26 are marked `held`.
+separately from the app's prompt and code, under written instructions that are not kept in
+this repository. 14 are marked `dev` and may be looked at while changing prompts or code.
+26 are marked `held`: their text is not read while rules are written, but their totals are
+looked at after every run listed below, and two decisions were taken from those totals (the
+bank-side rule was written after one, and a change was dropped after another). So they are
+unseen text, not an untouched score.
 
 A field is **correct** when the record matches the label (or both are empty), **missed**
 when the record is empty but the label is not, and **wrong** when the record holds a value
