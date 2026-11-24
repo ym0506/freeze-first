@@ -145,25 +145,27 @@ A wrong phone number or deadline is worse than a missing one, so the app works l
 
 26 fictional reports of fraud, 8 fields each (208 fields), kept apart from the 14 used while
 writing the rules. Nobody read them while the rules were being written. Their totals were
-looked at twice, once after the first cloud run and once after the bank-side rule that the
-first run led to. Wrong values are counted separately from missing ones, since a wrong one
-does more harm.
+looked at after every run in the log, and two decisions were taken from those totals: the
+bank-side rule was written after one, and a change was dropped after another. So they are
+unseen text, not an untouched score. Wrong values are counted separately from missing ones,
+since a wrong one does more harm.
 
 | | Correct | Missing | Wrong |
 |---|---|---|---|
 | Pattern code only, no model | 129 | 76 | 3 |
-| Cloud model (`gemini-3.5-flash-lite`, masked text) | 186 | 19 | 3 |
+| Cloud model (`gemini-3.5-flash-lite`, masked text), three runs | 183 to 192 | 13 to 22 | 3 each time |
 | On-device model | not yet run | | |
 
-Of the 24 reports where there is a kind of fraud to name, pattern code names none and the
-cloud model names 22 correctly.
+The three wrong values are the same in every run. Two of them are wrong with and without a
+model. What varies between runs is how much is missed: each run had one to three requests
+that failed (a rate-limit refusal, an overloaded model), and a failed request is scored as
+the app then behaves, on pattern code only. Of the 24 reports where there is a kind of
+fraud to name, pattern code names none and the cloud model named 23, 21 and 21.
 
-An earlier run of the cloud model scored 193 correct with 6 wrong. Four of those six were
+The first cloud run, on older code, scored 193 correct with 6 wrong. Four of those six were
 a bank placed on the wrong side where the text does not settle it. The app now keeps the
-side only when the words next to the bank's name show it, and asks otherwise, which is why
-fewer fields are filled and fewer are wrong. Each configuration was run once; answers varied
-between runs, and one request in each run timed out. The quality of the draft statement and
-of the plain-words rewrite has not been measured. Method, raw results and what went wrong
+side only when the words next to the bank's name show it, and asks otherwise. The quality
+of the draft statement and of the plain-words rewrite has not been measured. Method, raw results and what went wrong
 along the way are in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
 
 ## Run it

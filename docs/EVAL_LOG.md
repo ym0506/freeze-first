@@ -165,6 +165,46 @@ the app for the first time: the on-device attempt failed, Firebase AI Logic fell
 the cloud model, and the answer came back labelled as such. The measurements above were
 not run again after these changes.
 
+## 2026-11-24 — after a second code review, three paced runs
+
+A second outside review of the code (not of the cases) found, among other things, that a
+person's own account number could be taken as the receiving account, that "어제 " read as
+"제 ", that a bare "…(으)로" or "to" counted as a transfer to that bank, and that a long
+number next to an amount was left unmasked. Those were fixed and every reported input
+became a test (68 in all). An attempt to let code alone put a bank on a side was dropped
+the same day: on the held cases it raised pattern-only results from 129 to 142 correct and
+from 3 to 5 wrong, and a wrong side is worse than a question. That decision used the held
+totals, so it is written down here. Pattern code alone is unchanged at 129 / 208, 3 wrong.
+
+Commit b122cb7 plus pacing in the runner, cloud model `gemini-3.5-flash-lite`, same
+simulator. In the runner a cloud request is sent once (the app's second attempt after an
+empty answer is not used here), and gives up after 25 seconds.
+
+| Split | Run | Correct | Missed | Wrong | Errors |
+|---|---|---|---|---|---|
+| dev | 1 | 112 / 112 | 0 | 0 | 0 |
+| held | not counted | 168 / 208 | 37 | 3 | 12 |
+| held | 1 | 192 / 208 | 13 | 3 | 1 |
+| held | 2 | 185 / 208 | 20 | 3 | 3 |
+| held | 3 | 183 / 208 | 22 | 3 | 2 |
+
+The run marked "not counted" was sent as fast as answers came back, and 12 of its 26
+requests were refused for going over the no-cost limit of 15 requests a minute. It measures
+the limit, not the model, and is kept only so that the log has no gaps. The runner now
+starts cloud requests at least five seconds apart.
+
+In the three counted runs the same three values are wrong each time: K19 (time) and E07
+(amount), wrong with and without a model, and one receiving bank (K20), still not looked
+at. What varies is how much is missed. Each run had one to three requests that failed (a
+rate-limit refusal at about the same place in each run, one "model overloaded"), and a
+failed request is scored as the app then behaves, on pattern code only, which costs up to
+five fields. Of the 24 held reports with a kind of fraud to name, the model named 23, 21
+and 21. Median time per request was about 5 seconds.
+
+So the fair summary for the final code is: 183 to 192 of 208 correct, 3 wrong, over three
+runs. The earlier single figures (193 with 6 wrong, 186 with 3 wrong) are from older code
+and stay in this log as they were.
+
 ## Not yet run
 
 - On-device model (Apple Foundation Models through Firebase AI Logic). In the simulator
