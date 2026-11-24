@@ -1,0 +1,238 @@
+{
+  "caseCount" : 14,
+  "cloudModel" : "gemini-3.5-flash-lite",
+  "device" : "iPhone iPhone 17 Pro",
+  "finishedAt" : "2026-11-24T11:09:22Z",
+  "onDeviceStatus" : "available",
+  "phones" : [
+
+  ],
+  "runs" : [
+    {
+      "engine" : "cloud",
+      "scores" : [
+        {
+          "caseID" : "K01",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 5.206353068351746
+        },
+        {
+          "caseID" : "K05",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.7895439863204956
+        },
+        {
+          "caseID" : "K08",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.7437469959259033
+        },
+        {
+          "caseID" : "K10",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.5838490724563599
+        },
+        {
+          "caseID" : "K12",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.836766004562378
+        },
+        {
+          "caseID" : "K15",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.6219849586486816
+        },
+        {
+          "caseID" : "K17",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.667975902557373
+        },
+        {
+          "caseID" : "K21",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.5011059045791626
+        },
+        {
+          "caseID" : "K25",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.6370649337768555
+        },
+        {
+          "caseID" : "E01",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 10.67585301399231
+        },
+        {
+          "caseID" : "E03",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.5698599815368652
+        },
+        {
+          "caseID" : "E06",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.6808429956436157
+        },
+        {
+          "caseID" : "E09",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.6703839302062988
+        },
+        {
+          "caseID" : "E11",
+          "engine" : "cloud",
+          "outcomes" : {
+            "account" : "correct",
+            "amount" : "correct",
+            "kind" : "correct",
+            "maliciousApp" : "correct",
+            "minutes" : "correct",
+            "receiverBank" : "correct",
+            "senderBank" : "correct",
+            "sharedIdentity" : "correct"
+          },
+          "seconds" : 1.441575050354004
+        }
+      ],
+      "summary" : {
+        "cases" : 14,
+        "correct" : 112,
+        "errors" : 0,
+        "medianSeconds" : 1.6703839302062988,
+        "missed" : 0,
+        "wrong" : 0
+      }
+    }
+  ],
+  "split" : "dev",
+  "startedAt" : "2026-11-24T11:08:08Z",
+  "system" : "iOS 26.5"
+}

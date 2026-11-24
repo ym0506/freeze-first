@@ -10,7 +10,8 @@ this repository. 14 are marked `dev` and may be looked at while changing prompts
 26 are marked `held`: their text is not read while rules are written, but their totals are
 looked at after every run listed below, and two decisions were taken from those totals (the
 bank-side rule was written after one, and a change was dropped after another). On 24
-November their per-case scores, not their texts, were also compared once (see that day). So
+November their per-case scores, not their texts, were also compared between runs, twice
+(see that day). So
 they are unseen text, not an untouched score.
 
 A field is **correct** when the record matches the label (or both are empty), **missed**
@@ -200,7 +201,8 @@ at. What varies is how much is missed. Each run had one to three requests that f
 rate-limit refusal at about the same place in each run, one "model overloaded"), and a
 failed request is scored as the app then behaves, on pattern code only, which costs up to
 five fields. Of the 24 held reports with a kind of fraud to name, the model named 23, 21
-and 21. Median time per request was about 5 seconds.
+and 21. Median time per request was about 5 seconds (this includes the runner's wait
+between requests; see the afternoon's second review).
 
 So the fair summary for the code of that morning (b122cb7) is: 183 to 192 of 208 correct,
 3 wrong, over three runs. The earlier single figures (193 with 6 wrong, 186 with 3 wrong) are from older code
@@ -265,7 +267,7 @@ missed ("안깔았어요", a "not" further away), and kind words firing inside o
 Those are the failures this app exists to avoid, so the numbers above are kept here but
 are not the app's numbers.
 
-### What was kept
+### Second version of the rules
 
 - A changed ending is accepted for the kind of fraud only. How the money was sent and the
   yes-or-no answers need the exact words, ignoring only spacing and quote marks, and a yes
@@ -287,7 +289,7 @@ are not the app's numbers.
 | cloud | held | 2 | 192 / 208 | 13 | 3 | 0 |
 | cloud | held | 3 | 189 / 208 | 16 | 3 | 0 |
 
-These are the numbers for the code as submitted. The held cases have now been run twice on
+These were the numbers until the second review below. The held cases had then been run twice on
 the device, once under each set of changes, and their per-case scores (not their texts)
 were compared to see why the wrong count rose from 6 to 7. Every difference is in the kind
 of fraud: three kinds that were right are now left empty, and one (K16) that was right is
@@ -299,17 +301,66 @@ after seeing this.
 On the device, by field (held): account number 24 correct / 2 missed, amount 19 / 5 / 2
 wrong, kind 11 / 12 / 3 wrong, installed an app 17 / 9, time 24 / 1 / 1 wrong, receiving bank
 21 / 4 / 1 wrong, own bank 22 / 4, gave ID details 16 / 10. Of the 24 reports with a kind of
-fraud to name, the on-device model named 9 and the cloud model 24, 24 and 22. Of the seven
+fraud to name, the on-device model named 9 correctly and the cloud model 24, 24 and 22. Of the seven
 wrong values on the device, three are the ones the cloud model also gets wrong every time
 (E07 amount, K19 time, K20 receiving bank); the others are one amount (K07) and three kinds
 (K16, K19, K22). Median time per read was 3.4 seconds on the device (11.2 at most) and
-about 5 seconds in the cloud.
+about 5 seconds in the cloud; the cloud figure is corrected in the next section.
 
 So on these cases the on-device model fills much of what pattern code leaves empty but adds
 four wrong values of its own, mostly the kind of fraud, and the cloud model does better on
-every count. Raw results are in `docs/eval-runs/2026-11-24-*-final*.json`; those of the
-first set of changes end in `-rule1.json`; the second development run before any change
-was overwritten when the app was reinstalled, and only its printed log was kept.
+every count. Raw results of this version end in `-rule2.json`, those of the first set of
+changes in `-rule1.json`; the second development run before any change was overwritten
+when the app was reinstalled, and only its printed log was kept.
+
+### A second review, and the numbers for the submitted code
+
+A second outside check, of every claim in the README and the submission text against the
+code and these files, found:
+
+- The cloud times above (about 5 seconds, here and in the morning's entry) are not request
+  times. The runner's clock started before its five-second wait between cloud requests. The
+  clock now starts after the wait.
+- A yes or no could still be kept when a "not" stood after the quoted words ("앱 설치" out of
+  "앱 설치 안 했어요"), when the words could not be found in place because their spacing
+  differed, or when the words disagreed with the answer (a "yes" whose words say "not"). All
+  three now leave the answer empty (`LabelQuote.forAnswer`; 76 tests).
+- "Runs don't vary" had been shown only under the earlier rules, and the raw file of the
+  second development run under the first set of changes was not kept (only its totals,
+  above).
+
+Then, same simulator, the code as submitted:
+
+| Engine | Split | Run | Correct | Missed | Wrong | Errors |
+|---|---|---|---|---|---|---|
+| on-device | dev | 1 | 94 / 112 | 18 | 0 | 0 |
+| on-device | dev | 2 | 94 / 112 | 18 | 0 | 0 |
+| on-device | held | 1 | 154 / 208 | 47 | 7 | 0 |
+| pattern code only | held | 1 | 129 / 208 | 76 | 3 | 0 |
+| cloud | dev | 1 | 112 / 112 | 0 | 0 | 0 |
+| cloud | held | 1 | 187 / 208 | 18 | 3 | 1 |
+| cloud | held | 2 | 187 / 208 | 18 | 3 | 0 |
+| cloud | held | 3 | 188 / 208 | 17 | 3 | 0 |
+
+The two on-device development runs printed the same model answers and the same score for
+every case. The on-device held run gave the same score for every case as the run before this
+change. The one cloud error was a rate-limit refusal (429), scored as pattern code alone.
+
+The cloud's lower totals than the previous three runs (189 to 193) come mostly from the kind
+of fraud, whose rule did not change: the cloud model named it correctly in 21, 22 and 21 of
+24 reports this time, against 24, 24 and 22 before. Its answers vary between runs. The
+yes-or-no fields changed by at most one or two per run.
+
+Time per read, now measured from the request itself: median 3.4 seconds on the device (6.5
+at most, held run) and 1.7 seconds in the cloud (median of 77 held requests; 1.4 to 10.7
+seconds on the development cases). From this Mac the cloud model is faster; the on-device
+model's part is that the text stays on the phone.
+
+Also on this day, a cloud check returned "App Check token is invalid" after the app was
+deleted and installed again while checking that it runs without a Firebase project: the
+debug token is kept with the app's data, so a new one had to be registered. That check is
+not counted. Raw results for the submitted code end in `-final*.json`; those of the previous
+two rule versions end in `-rule1.json` and `-rule2.json`.
 
 After these runs, one recording of the walkthrough showed the on-device plain-words rewrite
 calling 금융감독원 (the Financial Supervisory Service, 1332) the "Financial Supervisory
@@ -317,6 +368,16 @@ Commission", which is a different body. The digit check cannot catch a wrong nam
 rewrite prompt now asks for each organisation's name in Korean as written, with an English
 name in brackets. The prompt for reading accounts was not changed, so the numbers above
 stand. The rewrite is still unmeasured.
+
+The prompt change did not fix it: in the next recording the on-device model called
+금융감독원 "the Financial Services Commission" again and left out the Korean name. So the
+app now checks it in code, as it checks digits. A rewrite that names one of the public
+bodies the app knows (the police, the prosecution, 금융감독원, 금융위원회, KISA) when the
+official sentence does not name that body is not shown, and the on-device side of the
+rewrite also asks for the most likely answer, so the same step is rewritten the same way
+each time. In the final recording the on-device rewrite is withheld for this reason, and
+the screen says so. None of this touches reading accounts, so the numbers in the section
+above stand for the submitted code (79 tests).
 
 ### Phone numbers from memory, both models
 

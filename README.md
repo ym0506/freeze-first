@@ -10,14 +10,16 @@ Built for #BuildHybridAI 2026 on **Firebase AI Logic hybrid inference** (iOS, Sw
 ![The account read on the device with the words behind each value highlighted, the hybrid rewrite answered on the device and, in an earlier recording, by the cloud, the masked text shown before a cloud draft, and what left the phone](docs/screenshots/flow.png)
 
 *Recorded in the iOS 26.5 simulator against a real Firebase project, with Apple Intelligence
-on. The third screen is from a recording made earlier the same day with Apple Intelligence
-off: the on-device attempt failed and the cloud answered.*
+on. On the second screen the on-device rewrite named a different public body from the
+official text, so the app withholds it. The third screen is from a recording made earlier
+the same day with Apple Intelligence off: the on-device attempt failed and the cloud
+answered.*
 
 ## What has been run, and what has not
 
 | Part | State on 24 November 2026 |
 |---|---|
-| Pattern code, quote checks, masking, rule engine | 75 unit tests pass |
+| Pattern code, quote checks, masking, rule engine | 79 unit tests pass |
 | Cloud model through Firebase AI Logic, App Check enforced | Run and measured (below) |
 | Hybrid inference (`HybridModel`, on-device first, then cloud) | Run both ways: answered on the device, and, earlier the same day with Apple Intelligence off, the on-device attempt failed and the cloud answered |
 | The whole flow in the app, in English and in Korean | A recorded UI test walks through it and fails if a model answer does not come back: `scripts/sim.sh demo` |
@@ -73,8 +75,10 @@ inference differently in each.
   words through `HybridModel(primary: on-device, secondary: cloud)`. In English the
   sentence behind the urgent call is rewritten without being asked for; elsewhere it is a
   button. The answer shows which model gave it (the app reads the model name from the
-  response). When the on-device model was reported available and a cloud model answered,
-  the app says the phone was tried first; that is an inference from those two facts.
+  response). In a new session the SDK always tries the on-device model first and passes the
+  request to the cloud only when that fails (`HybridModelSession.swift` in firebase-ios-sdk
+  12.19.3), and the app starts a new session for each rewrite, so a cloud answer means the
+  phone was tried first.
 - To read what you wrote, the on-device model is asked with structured output
   (`@Generable`). The app only offers a cloud read. Before anything is sent you see the text
   with numbers replaced by placeholders such as `[ACCOUNT-1]`, and what Google's terms allow
@@ -129,15 +133,17 @@ A wrong phone number or deadline is worse than a missing one, so the app works l
   small on-device model often changes the ending of a sentence it copies, so for the kind
   only, a quote also counts when its beginning is in your text word for word and only the
   last few characters differ; what is highlighted is your own words. A yes or no needs the
-  exact words and is not kept when the words next to them say "not" ("깔았어요" out of
-  "안 깔았어요"). If the words quoted for the kind point to a different kind from the one the
+  exact words, found in place in your text, and is not kept when a "not" stands just before
+  or after them ("깔았어요" out of "안 깔았어요", "앱 설치" out of "앱 설치 안 했어요") or
+  when the words disagree with the answer (a "yes" whose words say "not"). If the words
+  quoted for the kind point to a different kind from the one the
   model chose, the kind is left empty and you are asked; code never picks a kind. All of
   these can be corrected on the review screen.
 - Bank numbers come only from a table. Each of the 19 was found on the bank's own website
   on 21 November 2026 (for a few banks it is the general incident line, not a line named for
   fraud), and the table keeps that page and date; a bank without them is shown as "no
   verified number". Asked from memory for each of the 19, the on-device model gave no
-  number that matches the bank's and the cloud model gave 13 that do. The police numbers 112 and 1394 are fixed in the rulebook with their
+  number that matches the app's table and the cloud model gave 13 that do. The police numbers 112 and 1394 are fixed in the rulebook with their
   sources.
 - Steps and deadlines come from a rulebook in which every step cites a source and the
   sentence relied on, and a test fails if a step has none or states a number its sources do
@@ -146,17 +152,20 @@ A wrong phone number or deadline is worse than a missing one, so the app works l
   re-checks any of them automatically.
 - The call script is a fixed template filled with the facts you confirmed.
 - A model writes prose in two places: the plain-words rewrite of official text, and the
-  draft statement. A rewrite containing a number that is not in the original is not shown.
-  A draft containing a number that is not in what you wrote gets a warning, and you can
-  edit the text. Both checks look at digits; a number spelled out in words would pass.
+  draft statement. A rewrite is not shown if it contains a number that is not in the
+  original, or names one of the public bodies the app knows (the police, the prosecution,
+  금융감독원, 금융위원회, KISA) that the original does not; the on-device model once called
+  금융감독원 "the Financial Services Commission", which is 금융위원회. A draft containing a
+  number that is not in what you wrote gets a warning, and you can edit the text. A number
+  spelled out in words, or a body not on that list, would pass.
 
 ## Measured so far
 
 26 fictional reports of fraud, 8 fields each (208 fields), kept apart from the 14 used while
 writing the rules. Nobody read them while the rules were being written. Their totals were
 looked at after every run in the log, and two decisions were taken from those totals: the
-bank-side rule was written after one, and a change was dropped after another. Once, their
-per-case scores (not their texts) were compared to explain a difference between two runs.
+bank-side rule was written after one, and a change was dropped after another. Twice, their
+per-case scores (not their texts) were compared between two runs.
 So they are unseen text, not an untouched score. Wrong values are counted separately from missing ones,
 since a wrong one does more harm.
 
@@ -164,27 +173,32 @@ since a wrong one does more harm.
 |---|---|---|---|
 | Pattern code only, no model | 129 | 76 | 3 |
 | On-device model (Apple, in the simulator), one run | 154 | 47 | 7 |
-| Cloud model (`gemini-3.5-flash-lite`, masked text), three runs | 189 to 193 | 12 to 16 | 3 each time |
+| Cloud model (`gemini-3.5-flash-lite`, masked text), three runs | 187 to 188 | 17 to 18 | 3 each time |
 
-The on-device model is asked for its most likely answer every time, and two runs on the
-development cases gave the same answer for every case, so the held cases were run on it
-once for this code. The cloud answers vary, so they were run three times.
+The on-device model is asked for its most likely answer every time. Two runs on the
+development cases gave the same model answers and the same score for every case, so the
+held cases were run on it once. The cloud answers vary, so they were run three times; one
+request in one run was refused by the free tier's rate limit and is scored as pattern code
+alone.
 
 Three of the on-device model's seven wrong values are the three the cloud model gets wrong
 in every run, and two of those are wrong with and without a model. The other four are one
 amount and three kinds of fraud. Of the 24 reports where there is a kind of fraud to name,
-pattern code names none, the on-device model 9 and the cloud model 24, 24 and 22. A read took
-about 3 seconds on the device and about 5 in the cloud.
+pattern code names none, the on-device model names 9 correctly (and 3 wrongly) and the
+cloud model 21, 22 and 21 correctly. A read took about 3.4 seconds on the device (median)
+and about 1.7 seconds in the cloud.
 
 So on these cases the on-device model fills much of what pattern code leaves empty but adds
 wrong values of its own, mostly the kind of fraud, and the cloud model does better on every
-count. Your text goes to the cloud only if you choose it, so every value is shown with your
-own words highlighted for you to check, and the kind of fraud can be changed on the review
+count, and is faster from this Mac. The on-device model's part is that your text stays on
+the phone; it goes to the cloud only if you choose it. Every value is shown with your own
+words highlighted for you to check, and the kind of fraud can be changed on the review
 screen.
 
-An earlier version of the quote rules scored 158 / 44 / 6 on the device. A review showed it
-could accept a wrong yes or no, so it was narrowed and everything was measured again; both
-are in the log.
+An earlier, looser version of the quote rules scored 158 / 44 / 6 on the device. Two
+reviews showed that it, and then a first narrowed version, could accept a wrong yes or no,
+so the rules were narrowed twice and everything was measured again each time; every run is
+in the log.
 
 The first cloud run, on older code, scored 193 correct with 6 wrong. Four of those six were
 a bank placed on the wrong side where the text does not settle it. The app now keeps the
