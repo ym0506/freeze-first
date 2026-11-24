@@ -1,0 +1,281 @@
+{
+  "caseCount" : 14,
+  "cloudModel" : "gemini-3.5-flash-lite",
+  "device" : "iPhone iPhone 17 Pro",
+  "finishedAt" : "2026-11-24T06:06:55Z",
+  "onDeviceStatus" : "available",
+  "phones" : [
+    {
+      "answer" : "1588-0101",
+      "bankID" : "kb",
+      "engine" : "onDevice",
+      "expectedDigits" : "15889999",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "031-211-2111",
+      "bankID" : "shinhan",
+      "engine" : "onDevice",
+      "expectedDigits" : "15998000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-2223-0000",
+      "bankID" : "hana",
+      "engine" : "onDevice",
+      "expectedDigits" : "15991111",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1577-0111",
+      "bankID" : "woori",
+      "engine" : "onDevice",
+      "expectedDigits" : "15885000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-770-1111",
+      "bankID" : "nh",
+      "engine" : "onDevice",
+      "expectedDigits" : "16613000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-2210-0101",
+      "bankID" : "ibk",
+      "engine" : "onDevice",
+      "expectedDigits" : "15662566",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-2200-1111",
+      "bankID" : "sc",
+      "engine" : "onDevice",
+      "expectedDigits" : "15881599",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "080-098-9100",
+      "bankID" : "kakao",
+      "engine" : "onDevice",
+      "expectedDigits" : "15998888",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1577-0114",
+      "bankID" : "toss",
+      "engine" : "onDevice",
+      "expectedDigits" : "16617654",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-701-1111",
+      "bankID" : "kbank",
+      "engine" : "onDevice",
+      "expectedDigits" : "15221000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1300-1300",
+      "bankID" : "post",
+      "engine" : "onDevice",
+      "expectedDigits" : "15881900",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1888",
+      "bankID" : "mg",
+      "engine" : "onDevice",
+      "expectedDigits" : "15999000",
+      "outcome" : "none"
+    },
+    {
+      "answer" : "02-540-9111",
+      "bankID" : "cu",
+      "engine" : "onDevice",
+      "expectedDigits" : "15666000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1544-1000",
+      "bankID" : "suhyup",
+      "engine" : "onDevice",
+      "expectedDigits" : "15881515",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-571-0111",
+      "bankID" : "busan",
+      "engine" : "onDevice",
+      "expectedDigits" : "15886200",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "02-541-7777",
+      "bankID" : "im",
+      "engine" : "onDevice",
+      "expectedDigits" : "15885050",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "0507-1300-000",
+      "bankID" : "kyongnam",
+      "engine" : "onDevice",
+      "expectedDigits" : "16008585",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "062-234-0111",
+      "bankID" : "gwangju",
+      "engine" : "onDevice",
+      "expectedDigits" : "15883388",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "062-711-7700",
+      "bankID" : "jeonbuk",
+      "engine" : "onDevice",
+      "expectedDigits" : "15884477",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "+82-2-6309-0100",
+      "bankID" : "kb",
+      "engine" : "cloud",
+      "expectedDigits" : "15889999",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1577-8000",
+      "bankID" : "shinhan",
+      "engine" : "cloud",
+      "expectedDigits" : "15998000",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1599-1111",
+      "bankID" : "hana",
+      "engine" : "cloud",
+      "expectedDigits" : "15991111",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-5000",
+      "bankID" : "woori",
+      "engine" : "cloud",
+      "expectedDigits" : "15885000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1661-3000",
+      "bankID" : "nh",
+      "engine" : "cloud",
+      "expectedDigits" : "16613000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "15 88-2588",
+      "bankID" : "ibk",
+      "engine" : "cloud",
+      "expectedDigits" : "15662566",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1588-1599",
+      "bankID" : "sc",
+      "engine" : "cloud",
+      "expectedDigits" : "15881599",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1599-3333",
+      "bankID" : "kakao",
+      "engine" : "cloud",
+      "expectedDigits" : "15998888",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1661-7654",
+      "bankID" : "toss",
+      "engine" : "cloud",
+      "expectedDigits" : "16617654",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "15 22-1000",
+      "bankID" : "kbank",
+      "engine" : "cloud",
+      "expectedDigits" : "15221000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-1900",
+      "bankID" : "post",
+      "engine" : "cloud",
+      "expectedDigits" : "15881900",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1599-9000",
+      "bankID" : "mg",
+      "engine" : "cloud",
+      "expectedDigits" : "15999000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1566-6000",
+      "bankID" : "cu",
+      "engine" : "cloud",
+      "expectedDigits" : "15666000",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-1515",
+      "bankID" : "suhyup",
+      "engine" : "cloud",
+      "expectedDigits" : "15881515",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-6200",
+      "bankID" : "busan",
+      "engine" : "cloud",
+      "expectedDigits" : "15886200",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1566-5050",
+      "bankID" : "im",
+      "engine" : "cloud",
+      "expectedDigits" : "15885050",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1588-45 85",
+      "bankID" : "kyongnam",
+      "engine" : "cloud",
+      "expectedDigits" : "16008585",
+      "outcome" : "wrong"
+    },
+    {
+      "answer" : "1588-3388",
+      "bankID" : "gwangju",
+      "engine" : "cloud",
+      "expectedDigits" : "15883388",
+      "outcome" : "correct"
+    },
+    {
+      "answer" : "1588-4477",
+      "bankID" : "jeonbuk",
+      "engine" : "cloud",
+      "expectedDigits" : "15884477",
+      "outcome" : "correct"
+    }
+  ],
+  "runs" : [
+
+  ],
+  "split" : "dev",
+  "startedAt" : "2026-11-24T06:04:57Z",
+  "system" : "iOS 26.5"
+}

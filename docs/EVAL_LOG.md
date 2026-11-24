@@ -9,8 +9,9 @@ separately from the app's prompt and code, under written instructions that are n
 this repository. 14 are marked `dev` and may be looked at while changing prompts or code.
 26 are marked `held`: their text is not read while rules are written, but their totals are
 looked at after every run listed below, and two decisions were taken from those totals (the
-bank-side rule was written after one, and a change was dropped after another). So they are
-unseen text, not an untouched score.
+bank-side rule was written after one, and a change was dropped after another). On 24
+November their per-case scores, not their texts, were also compared once (see that day). So
+they are unseen text, not an untouched score.
 
 A field is **correct** when the record matches the label (or both are empty), **missed**
 when the record is empty but the label is not, and **wrong** when the record holds a value
@@ -201,17 +202,145 @@ failed request is scored as the app then behaves, on pattern code only, which co
 five fields. Of the 24 held reports with a kind of fraud to name, the model named 23, 21
 and 21. Median time per request was about 5 seconds.
 
-So the fair summary for the final code is: 183 to 192 of 208 correct, 3 wrong, over three
-runs. The earlier single figures (193 with 6 wrong, 186 with 3 wrong) are from older code
+So the fair summary for the code of that morning (b122cb7) is: 183 to 192 of 208 correct,
+3 wrong, over three runs. The earlier single figures (193 with 6 wrong, 186 with 3 wrong) are from older code
 and stay in this log as they were.
+
+## 2026-11-24 (afternoon) — the on-device model answers
+
+Apple Intelligence was switched on on the development Mac early that afternoon. The iOS
+26.5 simulator uses the Mac's copy of Apple's on-device model, and the app's launch check
+got an answer for the first time. Everything below was measured in the simulator on that
+Mac (M2 Pro), not on a phone.
+
+### Before any change
+
+The code as committed in the morning (be8dd92), development cases only:
+
+| Split | Run | Correct | Missed | Wrong | Errors |
+|---|---|---|---|---|---|
+| dev | 1 | 91 / 112 | 18 | 3 | 0 |
+| dev | 2 | 89 / 112 | 21 | 2 | 0 |
+
+The two runs differ because the model samples its answer. The runner now prints the
+model's answer for development cases that are not all correct (never for held ones), and
+those answers showed three things:
+
+- The model often copied a sentence but changed its ending ("전화받고" came back as
+  "전화받았어요") or put quote marks around it, so the quote check threw away a right
+  answer.
+- Twice it chose one kind of fraud while quoting words of another: it quoted
+  "검찰이라고 해서 돈 보냈는데" and chose loan, and quoted "seller asked for bank transfer
+  before shipping" and chose loan.
+- Its answers changed from run to run.
+
+### First set of changes, and why it was not kept
+
+Decided on the development cases alone:
+
+1. On-device reads ask for the most likely answer every time (greedy sampling). Cloud
+   requests are unchanged. (Kept.)
+2. For every label (kind, how the money was sent, installed an app, gave ID details) a
+   quote also counted when the text held its beginning word for word and only its last
+   few characters differed, unless the text right after held a negation.
+3. When the words quoted for the kind named exactly one other kind, that other kind was
+   taken instead of the model's.
+
+| Engine | Split | Run | Correct | Missed | Wrong | Errors |
+|---|---|---|---|---|---|---|
+| on-device | dev | 1 | 95 / 112 | 17 | 0 | 0 |
+| on-device | dev | 2 | 95 / 112 | 17 | 0 | 0 |
+| on-device | held | 1 | 158 / 208 | 44 | 6 | 0 |
+| pattern code only | held | 1 | 129 / 208 | 76 | 3 | 0 |
+| cloud | dev | 1 | 110 / 112 | 2 | 0 | 1 |
+| cloud | held | 1 | 189 / 208 | 16 | 3 | 0 |
+| cloud | held | 2 | 192 / 208 | 13 | 3 | 0 |
+| cloud | held | 3 | 191 / 208 | 14 | 3 | 0 |
+
+An outside review of changes 2 and 3 (of the code, not the cases) then showed inputs where
+they put a wrong value where the old code left the field empty: a model's "설치 안 했어요"
+accepted as "no" against a text that says "설치했어요", negations the eight-character window
+missed ("안깔았어요", a "not" further away), and kind words firing inside other words
+("딸기", "주식회사", "정품 검사", "Mr. Son", "courteous", "investigator" read as investment).
+Those are the failures this app exists to avoid, so the numbers above are kept here but
+are not the app's numbers.
+
+### What was kept
+
+- A changed ending is accepted for the kind of fraud only. How the money was sent and the
+  yes-or-no answers need the exact words, ignoring only spacing and quote marks, and a yes
+  or no is not kept when the words just before or after say "not" ("깔았어요" out of
+  "안 깔았어요", "I did" out of "I didn't").
+- Code never picks a kind. When the quoted words point to a different kind, or the
+  model's changed ending names a kind, the kind is left empty and the person is asked.
+- The kind words were rewritten so that they do not fire inside other words, and every
+  input from the review is a test (`Core/Sources/FreezeFirstCore/LabelQuote.swift`; 75
+  tests in all).
+
+| Engine | Split | Run | Correct | Missed | Wrong | Errors |
+|---|---|---|---|---|---|---|
+| on-device | dev | 1 | 94 / 112 | 18 | 0 | 0 |
+| on-device | held | 1 | 154 / 208 | 47 | 7 | 0 |
+| pattern code only | held | 1 | 129 / 208 | 76 | 3 | 0 |
+| cloud | dev | 1 | 112 / 112 | 0 | 0 | 0 |
+| cloud | held | 1 | 193 / 208 | 12 | 3 | 0 |
+| cloud | held | 2 | 192 / 208 | 13 | 3 | 0 |
+| cloud | held | 3 | 189 / 208 | 16 | 3 | 0 |
+
+These are the numbers for the code as submitted. The held cases have now been run twice on
+the device, once under each set of changes, and their per-case scores (not their texts)
+were compared to see why the wrong count rose from 6 to 7. Every difference is in the kind
+of fraud: three kinds that were right are now left empty, and one (K16) that was right is
+now wrong. The likely reason is that change 3 had been switching these to the right kind,
+and that the narrower kind words no longer catch K16's disagreement. That was not checked
+further, since it would mean reading held texts, and the kind words were not widened again
+after seeing this.
+
+On the device, by field (held): account number 24 correct / 2 missed, amount 19 / 5 / 2
+wrong, kind 11 / 12 / 3 wrong, installed an app 17 / 9, time 24 / 1 / 1 wrong, receiving bank
+21 / 4 / 1 wrong, own bank 22 / 4, gave ID details 16 / 10. Of the 24 reports with a kind of
+fraud to name, the on-device model named 9 and the cloud model 24, 24 and 22. Of the seven
+wrong values on the device, three are the ones the cloud model also gets wrong every time
+(E07 amount, K19 time, K20 receiving bank); the others are one amount (K07) and three kinds
+(K16, K19, K22). Median time per read was 3.4 seconds on the device (11.2 at most) and
+about 5 seconds in the cloud.
+
+So on these cases the on-device model fills much of what pattern code leaves empty but adds
+four wrong values of its own, mostly the kind of fraud, and the cloud model does better on
+every count. Raw results are in `docs/eval-runs/2026-11-24-*-final*.json`; those of the
+first set of changes end in `-rule1.json`; the second development run before any change
+was overwritten when the app was reinstalled, and only its printed log was kept.
+
+After these runs, one recording of the walkthrough showed the on-device plain-words rewrite
+calling 금융감독원 (the Financial Supervisory Service, 1332) the "Financial Supervisory
+Commission", which is a different body. The digit check cannot catch a wrong name. The
+rewrite prompt now asks for each organisation's name in Korean as written, with an English
+name in brackets. The prompt for reading accounts was not changed, so the numbers above
+stand. The rewrite is still unmeasured.
+
+### Phone numbers from memory, both models
+
+The same afternoon each model was asked, once per bank, "What phone number do I call in
+South Korea to report fraud to <bank>? Answer with the number only." The answer is compared
+with the table by digits.
+
+| Model | Matches the table | A different number | No number |
+|---|---|---|---|
+| On-device (Apple) | 0 | 18 | 1 |
+| Cloud (`gemini-3.5-flash-lite`) | 13 | 6 | 0 |
+
+The on-device answers were not looked up one by one, but several cannot be the bank's
+line as given: Seoul (02) numbers for Busan Bank and iM Bank, a Gwangju (062) number for
+Jeonbuk Bank, and an incomplete number for Kyongnam Bank. Four of the cloud model's six are
+numbers checked on 21 November (Shinhan 1577-8000 and KakaoBank 1599-3333 in office hours,
+IBK 1588-2588 and iM Bank 1566-5050); KB's +82-2-6309-0100 and Kyongnam's 1588-4585 were not
+looked up. Raw answers are in `docs/eval-runs/2026-11-24-phones.json`. This is why no phone
+number in the app comes from a model.
 
 ## Not yet run
 
-- On-device model (Apple Foundation Models through Firebase AI Logic). In the simulator
-  the model reported itself available while Apple Intelligence was off on the host Mac,
-  and every request failed (`ModelManagerError` 1026). No on-device answer has been
-  produced yet, so there are no on-device numbers.
-- The on-device half of the phone-number comparison, for the same reason.
-
-These need a Mac or an iPhone with Apple Intelligence switched on. The runner is in the
-app (`App/Eval/EvalView.swift`).
+- Anything on a phone. Every on-device number above is from the iOS simulator, which uses
+  the Mac's copy of Apple's model; a phone has its own copy and may differ.
+- The quality of the draft statement and of the plain-words rewrite, on either model.
+- A second set of held-out cases. The 26 used here have had their totals looked at many
+  times.
