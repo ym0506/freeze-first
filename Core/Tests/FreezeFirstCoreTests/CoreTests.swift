@@ -342,6 +342,15 @@ final class VerifierTests: XCTestCase {
     }
   }
 
+  func testBanksNamedWithoutAModelAreListedNotPlaced() {
+    // No model: code does not decide the side, even with clear words. It lists the banks.
+    let t = "제 신한은행 계좌에서 국민은행 110-234-567890으로 320만 원 보냈어요"
+    let r = v.codeOnly(t)
+    XCTAssertNil(r.senderBankID.value)
+    XCTAssertNil(r.receiverBankID.value)
+    XCTAssertEqual(r.unplacedBankIDs, ["shinhan", "kb"])
+  }
+
   func testAModelCannotSwapTheSides() {
     // The words say Kookmin is the person's own bank; calling it the receiver gets nothing.
     let t = "제 국민은행 계좌에서 320만 원 보냈어요"
@@ -491,6 +500,21 @@ final class PlannerTests: XCTestCase {
     let freeze = p.plan(for: r, now: Date(), language: .en).first { $0.id == "freeze" }!
     XCTAssertEqual(freeze.calls.map(\.number), ["112"])
     XCTAssertEqual(freeze.missingCalls.count, 1)
+  }
+
+  func testABankNamedWithoutASideIsOfferedAsNamed() {
+    let p = Planner(rulebook: rulebook(), banks: testBanks)
+    var r = IncidentRecord()
+    r.kind = Checked(value: .loan, origin: .quoted)
+    r.unplacedBankIDs = ["kb", "nh"]   // "nh" has no verified number in the test table
+    let freeze = p.plan(for: r, now: Date(), language: .en).first { $0.id == "freeze" }!
+    XCTAssertEqual(freeze.calls.map(\.number), ["1588-0000", "112"])
+    XCTAssertTrue(freeze.calls[0].label.contains("named in your text"))
+    XCTAssertFalse(freeze.calls[0].label.contains("received"))
+    XCTAssertEqual(freeze.missingCalls, [])
+    // A step that calls no bank does not gain one.
+    r.kind = Checked(value: .goodsTrade, origin: .quoted)
+    XCTAssertEqual(p.plan(for: r, now: Date(), language: .en).first?.calls, [])
   }
 
   func testUnknownKindStillGetsTheFreezePath() {

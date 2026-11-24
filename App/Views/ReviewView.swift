@@ -240,8 +240,8 @@ struct ReviewView: View {
     if !names.isEmpty {
       let list = names.joined(separator: ", ")
       Label(model.s(
-        "Your text names \(list) but does not say whether the money left it or went to it. Choose it above where it belongs.",
-        "글에 나온 \(list): 보낸 쪽인지 받은 쪽인지는 적혀 있지 않습니다. 위에서 맞는 칸에 골라 주세요."
+        "Named in your text: \(list). The app has not put it on a side by itself. If you know, choose it above. Its number is offered in the steps either way.",
+        "글에 나온 은행: \(list). 앱이 스스로 어느 쪽인지 정하지 않았습니다. 알면 위에서 골라 주세요. 어느 쪽이든 순서 화면에 번호가 나옵니다."
       ), systemImage: "questionmark.circle")
         .font(.footnote)
         .foregroundStyle(Theme.urgent)

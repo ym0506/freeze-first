@@ -84,9 +84,20 @@ public struct Verifier: Sendable {
           unplaced.append(receiver.id)
         }
       }
-      unplaced.removeAll { $0 == record.senderBankID.value || $0 == record.receiverBankID.value }
       if !unplaced.isEmpty { record.unplacedBankIDs = unplaced }
     }
+
+    // Every bank the text names and that is on neither side is listed, with or
+    // without a model, so the plan can still offer its number. Code does not
+    // put a bank on a side by itself: a trial of that on unseen accounts added
+    // wrong values, and for the freeze request the law accepts either bank.
+    var named: [String] = []
+    for m in banks.mentions(in: text) where !named.contains(m.bankID) { named.append(m.bankID) }
+    let placed = [record.senderBankID.value, record.receiverBankID.value]
+    let unplacedNow = ((record.unplacedBankIDs ?? []) + named).reduce(into: [String]()) { out, id in
+      if !placed.contains(id), !out.contains(id) { out.append(id) }
+    }
+    record.unplacedBankIDs = unplacedNow.isEmpty ? nil : unplacedNow
 
     // Account number: by pattern, and only when the words around it say it is
     // the account the money went to.
@@ -111,7 +122,8 @@ public struct Verifier: Sendable {
   }
 
   /// With no model at all, code can still find one amount, one account number
-  /// and one time. It cannot tell the kind of fraud or which bank played which part.
+  /// and one time, and list the banks the text names. It cannot tell the kind of
+  /// fraud or which bank played which part.
   public func codeOnly(_ text: String) -> IncidentRecord {
     verify(ExtractionDraft(), against: text)
   }

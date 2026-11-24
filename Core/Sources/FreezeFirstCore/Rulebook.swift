@@ -190,6 +190,7 @@ public struct Planner: Sendable {
       .map { step in
         var calls: [PlannedCall] = []
         var missing: [String] = []
+        var afterBanks = 0
         for call in step.calls ?? [] {
           switch call.target {
           case .fixed:
@@ -223,12 +224,36 @@ public struct Planner: Sendable {
                   label: "\(name) (\(role)) · \(hours)", number: number,
                   sourceNote: "\(bank.hotlineSource ?? "") · \(bank.verifiedOn ?? "")"
                 ))
+                afterBanks = calls.count
               }
             } else {
               missing.append(role)
             }
           }
         }
+        // Banks the text names without saying which side they were on. The
+        // request may go to either bank, so their numbers are offered as they
+        // are, labelled as named and not as sender or receiver.
+        let wantsBank = (step.calls ?? []).contains { $0.target != .fixed }
+        var offeredNamed = false
+        if wantsBank {
+          for id in record.unplacedBankIDs ?? [] {
+            guard let bank = banks.bank(id: id), let number = bank.verifiedHotline,
+                  !calls.contains(where: { $0.number == number }) else { continue }
+            let name = language == .ko ? bank.nameKo : bank.nameEn
+            let hours = bank.open24h == true
+              ? (language == .ko ? "24시간" : "open 24 hours")
+              : (language == .ko ? "안 받으면 바로 112" : "if no answer, call 112")
+            let tag = language == .ko ? "글에 나온 은행" : "named in your text"
+            calls.insert(PlannedCall(
+              label: "\(name) (\(tag)) · \(hours)", number: number,
+              sourceNote: "\(bank.hotlineSource ?? "") · \(bank.verifiedOn ?? "")"
+            ), at: afterBanks)
+            afterBanks += 1
+            offeredNamed = true
+          }
+        }
+        if offeredNamed { missing = [] }
         let script: CallScript? = step.script == "freezeRequest"
           ? CallScript.freezeRequest(
             record: record, banks: banks, minutesSinceRead: minutesSinceRead
