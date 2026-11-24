@@ -114,12 +114,16 @@
         let start = Date()
         var record = IncidentRecord()
         var failure: String?
+        var detail: String?
         do {
           switch engine {
           case .none:
             record = model.verifier.codeOnly(c.text)
           case .onDevice:
-            record = model.verifier.verify(try await model.ai.readOnDevice(c.text), against: c.text)
+            let d = try await model.ai.readOnDevice(c.text)
+            // Development cases only: the held-out ones are scored, never read.
+            if c.split == "dev" { detail = Self.describe(d) }
+            record = model.verifier.verify(d, against: c.text)
           case .cloud:
             // The no-cost tier allowed 15 requests a minute when this was
             // written, and a refusal for going faster is not a model answer.
@@ -138,6 +142,7 @@
             d.whenQuote = Masker.restore(d.whenQuote, using: mask.table)
             d.maliciousAppQuote = Masker.restore(d.maliciousAppQuote, using: mask.table)
             d.sharedIdentityQuote = Masker.restore(d.sharedIdentityQuote, using: mask.table)
+            if c.split == "dev" { detail = Self.describe(d) }
             record = model.verifier.verify(d, against: Masker.canonical(c.text))
           }
         } catch {
@@ -155,10 +160,20 @@
         let bad = outcomes.filter { $0.value != .correct }.map { "\($0.key)=\($0.value.rawValue)" }
         say("\(engine.rawValue) \(c.id): " + (bad.isEmpty ? "all correct" : bad.sorted().joined(separator: " "))
           + (failure.map { " [error: \($0)]" } ?? ""))
+        if let detail, !bad.isEmpty { say("  model: \(detail)") }
       }
       let summary = Scoring.summarize(scores)
       say("\(engine.rawValue): correct \(summary.correct)/\(summary.total), missed \(summary.missed), wrong \(summary.wrong), errors \(summary.errors)")
       return Run(engine: engine, summary: summary, scores: scores)
+    }
+
+    /// What the model answered, for looking into a development case.
+    private static func describe(_ d: ExtractionDraft) -> String {
+      [
+        "kind=\(d.kind) <\(d.kindQuote)>", "amount <\(d.amountQuote)> \(d.moreAmountQuotes)",
+        "from <\(d.senderBankQuote)>", "to <\(d.receiverBankQuote)>", "when <\(d.whenQuote)>",
+        "app=\(d.maliciousApp) <\(d.maliciousAppQuote)>", "id=\(d.sharedIdentity) <\(d.sharedIdentityQuote)>",
+      ].joined(separator: " | ")
     }
 
     /// The comparison the design rests on: ask each model to state a bank's

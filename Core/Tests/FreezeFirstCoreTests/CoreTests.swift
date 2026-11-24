@@ -722,3 +722,75 @@ final class ScoringTests: XCTestCase {
     XCTAssertEqual(s.total, 8)
   }
 }
+
+/// Label quotes from a small model. Only the kind of fraud tolerates a
+/// changed ending; yes-or-no answers need the exact words and no hidden "not";
+/// and the kind is never switched, only left empty when the words disagree.
+final class LabelQuoteTests: XCTestCase {
+  let text = "검사라는 사람 전화받고 320만 원 보냈어요. 수사에 필요하다고 앱 깔라고 해서 깔았고 주민번호도 불러줬습니다."
+
+  func testExactQuoteIsKeptAsTheTextsOwnWords() {
+    XCTAssertEqual(LabelQuote.exact("주민번호도 불러줬습니다.", in: text), "주민번호도 불러줬습니다")
+    XCTAssertEqual(LabelQuote.exact("\"검사라는 사람\"", in: text), "검사라는 사람")
+    // Spacing still does not matter.
+    XCTAssertNotNil(LabelQuote.exact("앱깔라고 해서", in: text))
+  }
+
+  func testKindToleratesAChangedEnding() {
+    let k = LabelQuote.forKind("검사라는 사람 전화받았어요.", in: text)
+    XCTAssertEqual(k?.words, "검사라는 사람 전화받고")
+    XCTAssertEqual(k?.leftOver, "았어요")
+    XCTAssertNil(LabelQuote.forKind("검사가 계좌가 범죄에 쓰였다고 했어요", in: text))
+  }
+
+  func testAnswersNeedTheExactWords() {
+    XCTAssertNil(LabelQuote.forAnswer("수사에 필요하다고 앱 깔라고 해서 깔았어요", in: text))
+    // The model's own ending saying "not" against a text that says it was installed.
+    XCTAssertNil(LabelQuote.forAnswer("보내준 링크로 원격 앱을 설치 안 했어요", in: "보내준 링크로 원격 앱을 설치했어요"))
+  }
+
+  func testAnswersNextToAHiddenNotDoNotCount() {
+    XCTAssertNil(LabelQuote.forAnswer("깔았어요", in: "앱 깔라고 해서 안 깔았어요"))
+    XCTAssertNil(LabelQuote.forAnswer("깔았어요", in: "앱 깔라고 해서 안깔았어요"))
+    XCTAssertNil(LabelQuote.forAnswer("but I did", in: "He told me to install it but I didn't."))
+    XCTAssertNil(LabelQuote.forAnswer("설치하", in: "앱은 설치하지 않았어요"))
+    XCTAssertEqual(LabelQuote.forAnswer("앱도 설치한 거 없습니다", in: "링크는 안 눌렀고 앱도 설치한 거 없습니다"),
+                   "앱도 설치한 거 없습니다")
+  }
+
+  func testKindWordsDoNotFireInsideOtherWords() {
+    XCTAssertEqual(KindCues.kinds(in: "딸기 한 박스 산다고"), [])
+    XCTAssertEqual(KindCues.kinds(in: "정품 검사 후 발송"), [])
+    XCTAssertEqual(KindCues.kinds(in: "보안 점검사항"), [])
+    XCTAssertEqual(KindCues.kinds(in: "쇼핑몰 주식회사에서"), [])
+    XCTAssertEqual(KindCues.kinds(in: "코인노래방 앞에서"), [])
+    XCTAssertEqual(KindCues.kinds(in: "Mr. Son called about my family's savings"), [])
+    XCTAssertEqual(KindCues.kinds(in: "a courteous investigator"), [.impersonation])
+    XCTAssertEqual(KindCues.kinds(in: "my capital would double"), [])
+    XCTAssertEqual(KindCues.kinds(in: "a person from the police"), [.impersonation])
+  }
+
+  func testAKindIsKeptOnlyWhenTheWordsAgree() {
+    XCTAssertFalse(KindCues.agree(.loan, words: "검찰이라고 해서 돈 보냈는데"))
+    XCTAssertFalse(KindCues.agree(.loan, words: "seller asked for bank transfer before shipping"))
+    XCTAssertTrue(KindCues.agree(.loan, words: "저금리 대환대출 된다는 문자"))
+    XCTAssertTrue(KindCues.agree(.messenger, words: "모르는 번호로 문자가 왔어요"))
+    // A changed ending that names a kind is the model's words, not the person's.
+    XCTAssertFalse(KindCues.agree(.investment, words: "시키는 대로 이체했", leftOver: "코인 샀어요"))
+  }
+
+  func testVerifierLeavesADisagreeingKindEmpty() {
+    let v = Verifier(banks: testBanks)
+    let t = "검찰이라고 해서 돈 보냈는데 사기인거 같아요. 보내준 앱도 깔았어요"
+    let r = v.verify(ExtractionDraft(
+      kind: "loan", kindQuote: "검찰이라고 해서 돈 보냈는데",
+      maliciousApp: "yes", maliciousAppQuote: "보내준 앱도 깔았어요."
+    ), against: t)
+    XCTAssertNil(r.kind.value)
+    XCTAssertEqual(r.maliciousApp.value, .yes)
+    XCTAssertEqual(r.maliciousApp.quote, "보내준 앱도 깔았어요")
+    let ok = v.verify(ExtractionDraft(kind: "impersonation", kindQuote: "검찰이라고 해서 돈 보냈어요"), against: t)
+    XCTAssertEqual(ok.kind.value, .impersonation)
+    XCTAssertEqual(ok.kind.quote, "검찰이라고 해서 돈 보냈는데")
+  }
+}

@@ -132,8 +132,10 @@ final class DemoWalkthrough: XCTestCase {
     mark("deadline")
     pause(6)
 
-    // 4. The written statement. On the device when it answers; otherwise the
-    //    person may switch on the cloud after seeing the masked text.
+    // 4. The written statement. It can be written on the device; the walkthrough
+    //    switches on the cloud option either way, because it is the one place
+    //    the person's own words may go to the cloud, and only after they have
+    //    seen the exact masked text.
     mark("cut:toStatement")
     let statement = app.buttons["statementButton"]
     reveal(statement, tries: 16)
@@ -143,14 +145,9 @@ final class DemoWalkthrough: XCTestCase {
     pause(2.5)
     let draft = app.buttons["draftButton"]
     if draft.waitForExistence(timeout: 5) {
-      let needsCloud = app.staticTexts.matching(
-        NSPredicate(format: "label CONTAINS 'needs the cloud option' OR label CONTAINS '클라우드 선택이 필요'")
-      ).firstMatch.exists
-      if needsCloud {
-        app.switches["allowCloudToggle"].switches.firstMatch.tap()
-        pause(6)
-        reveal(draft)
-      }
+      app.switches["allowCloudToggle"].switches.firstMatch.tap()
+      pause(6)
+      reveal(draft)
       draft.tap()
       pause(1.2)
       mark("cut:drafting")

@@ -204,7 +204,12 @@ final class FirebaseAIService: AIService, @unchecked Sendable {
       let session = self.ai.generativeModelSession(
         model: self.systemModel, instructions: Prompts.readAccount
       )
-      let response = try await session.respond(to: account, generating: IncidentDraftG.self)
+      // Always the most likely answer, so the same account reads the same way
+      // twice and a measurement can be repeated.
+      let response = try await session.respond(
+        to: account, generating: IncidentDraftG.self,
+        options: FirebaseAI.GenerationOptions(sampling: .greedy)
+      )
       return response.content.draft
     }
   }

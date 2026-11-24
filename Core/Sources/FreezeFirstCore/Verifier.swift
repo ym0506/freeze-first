@@ -15,15 +15,18 @@ public struct Verifier: Sendable {
   public func verify(_ draft: ExtractionDraft, against text: String) -> IncidentRecord {
     var record = IncidentRecord()
 
-    // Kind and payment method are labels, so each needs a supporting quote.
-    // Both drive the plan, and the review screen shows both for confirmation.
+    // Kind and payment method are labels, so each needs a supporting quote
+    // (see LabelQuote for which quotes count). A kind whose quoted words point
+    // to a different kind is not kept. Both drive the plan, and the review
+    // screen shows both for confirmation.
     if let kind = ScamKind(rawValue: draft.kind), kind != .unknown,
-       Parsers.contains(text, quote: draft.kindQuote) {
-      record.kind = Checked(value: kind, origin: .quoted, quote: draft.kindQuote)
+       let quote = LabelQuote.forKind(draft.kindQuote, in: text),
+       KindCues.agree(kind, words: quote.words, leftOver: quote.leftOver) {
+      record.kind = Checked(value: kind, origin: .quoted, quote: quote.words)
     }
     if let method = PaymentMethod(rawValue: draft.paymentMethod), method != .unknown,
-       Parsers.contains(text, quote: draft.paymentQuote) {
-      record.paymentMethod = Checked(value: method, origin: .quoted, quote: draft.paymentQuote)
+       let quote = LabelQuote.exact(draft.paymentQuote, in: text) {
+      record.paymentMethod = Checked(value: method, origin: .quoted, quote: quote)
     }
 
     // Amount. The model points at words; code reads the number. Each quote must
@@ -195,9 +198,9 @@ public struct Verifier: Sendable {
   /// "yes" and "no" both need words from the text; otherwise the answer is unknown.
   private func flag(_ raw: String, quote: String, text: String) -> Checked<TriState> {
     guard let state = TriState(rawValue: raw), state != .unknown,
-          Parsers.contains(text, quote: quote) else {
+          let words = LabelQuote.forAnswer(quote, in: text) else {
       return Checked(value: .unknown, origin: .missing)
     }
-    return Checked(value: state, origin: .quoted, quote: quote)
+    return Checked(value: state, origin: .quoted, quote: words)
   }
 }

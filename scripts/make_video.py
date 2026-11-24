@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Turn a recording made by `scripts/sim.sh demo` into the demo video.
 
-    python3 scripts/make_video.py <raw.mp4> <out.mp4>
+    python3 scripts/make_video.py <raw.mp4> <out.mp4> [--fallback <raw2.mp4> <marks2.txt> <start2.txt>]
 
 Reads build/record_start.txt and build/marks.txt (written by sim.sh demo). Each
 caption appears when that part of the walkthrough starts, stretches of waiting
 that the test marked with "cut:" are left out, and title cards are added at the
 start and the end. The captions say what is on screen; nothing here claims more
 than the recording shows.
+
+With --fallback, the plain-words part of an earlier recording, made while the
+on-device model did not answer, is put after the same part of this one, so the
+video shows both ways HybridModel can go. Its caption says when it was recorded.
 """
 import pathlib, subprocess, sys, tempfile, textwrap
 from PIL import Image, ImageDraw, ImageFont
@@ -20,22 +24,27 @@ FOOT = "Built with Firebase AI Logic hybrid inference  ·  #BuildHybridAI"
 
 # key: (title, body, colour). The body is read in the time the part is on screen.
 CAPTIONS = {
-    "home": ("Freeze First", "An iOS app for the hour after the transfer.", INK),
-    "write": ("1  Write what happened", "In your own words, in English or Korean. Nothing you write leaves the phone unless you say so.", INK),
+    "home": ("Freeze First", "An iOS app for the hour after the transfer. At launch it asks the on-device model for one word and says whether it answered.", INK),
+    "write": ("Write what happened", "In your own words, in English or Korean. Nothing you write leaves the phone unless you say so.", INK),
     "noDevice": ("The app tests the model before trusting it", "At launch it asks the on-device model one word. In this recording that model does not answer, so the app says so and reads by pattern.", INK),
-    "consent": ("2  The cloud is a choice", "You see the exact text, with the account number hidden, and what Google may do with it, before anything is sent.", BLUE),
-    "review": ("3  The model quotes, code reads", "Every value shows the words it came from, highlighted in your own text. The model never supplies a number.", GREEN),
-    "reviewDevice": ("2  Read on this iPhone", "Apple's on-device model, through Firebase AI Logic, reads the text. Every value shows the words it came from. Nothing left the phone.", GREEN),
-    "plan": ("4  Who to call, in order", "Phone numbers come from a table checked against each bank's own website, never from a model.", RED),
-    "hybrid": ("5  Hybrid inference, where it is safe", "The law's sentence holds no personal data, so Firebase AI Logic's HybridModel tries the iPhone first and falls back to the cloud. The label says which one answered.", BLUE),
+    "consent": ("The cloud is a choice", "You see the exact text, with the account number hidden, and what Google may do with it, before anything is sent.", BLUE),
+    "review": ("The model quotes, code reads", "Every value shows the words it came from, highlighted in your own text. The model never supplies a number.", GREEN),
+    "reviewDevice": ("Read on this iPhone", "Apple's on-device model, through Firebase AI Logic. The model quotes your words, code reads the numbers from them, and each value is highlighted in your text. Nothing left the phone.", GREEN),
+    "plan": ("Who to call, in order", "Phone numbers come from a table checked against each bank's own website, never from a model.", RED),
+    "hybrid": ("Hybrid inference, where it is safe", "The law's sentence holds no personal data, so Firebase AI Logic's HybridModel tries the iPhone first and falls back to the cloud. The label says which one answered.", BLUE),
+    "hybridFallback": ("The same request, without the on-device model", "Recorded earlier the same day, before Apple Intelligence was switched on: the iPhone was tried first and did not answer, so HybridModel passed the sentence to Gemini.", BLUE),
     "script": ("What to say", "A script in Korean, built from a fixed template and the facts you confirmed, to read out or show to the bank.", INK),
     "deadline": ("The written form: 3 business days", "Counted in Korean time from the phone request.", RED),
-    "statement": ("6  The written statement", "With the cloud option you see the exact text first. Numbers are hidden, then put back on the phone.", INK),
+    "statement": ("The written statement", "It can be written on the phone. Here the cloud option is switched on: you see the exact text first, with numbers hidden, and they are put back on the phone.", INK),
     "draft": ("The draft, in formal Korean", "Written by the cloud model from the confirmed facts, and yours to correct.", INK),
-    "ledger": ("7  What left this phone", "Every model request is listed, including the on-device ones that got no answer.", INK),
+    "ledger": ("What left this phone", "Every model request is listed: on the iPhone, with nothing sent, or in the cloud, with the number of characters sent.", INK),
     "goodsWrite": ("A different fraud", "Goods paid for that never arrived.", INK),
     "goods": ("A different path", "The freeze law does not cover a sale that never arrived. The app knows the difference and gives the police route instead.", RED),
 }
+
+# Captions that start a step get a number, counted in the order they appear,
+# so the cloud-only and the on-device recordings are both numbered 1, 2, 3...
+NUMBERED = {"write", "consent", "review", "reviewDevice", "plan", "hybrid", "statement", "ledger"}
 
 INTRO = [
     (6.5, "A caller says he is a prosecutor.", "Twenty minutes later you have sent 3,200,000 won to a stranger's account."),
@@ -116,9 +125,9 @@ def end_card(path):
             d.text((1060 + j * 260, y), cell, font=font(46, True), fill=SOFT if i == 0 else INK)
         y += 96
     notes = [
-        "On-device has not been measured: the model has not answered on this Mac.",
-        "This video leaves out the waiting for model answers. A cloud request took about 5 seconds.",
-        "68 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
+        "The on-device model always takes its most likely answer, so it was run once; the cloud varies, so three times.",
+        "This video leaves out the waiting. An on-device read took about 3 seconds, a cloud request about 5.",
+        "75 unit tests. Rulebook with sources. 19 bank numbers checked on each bank's own website.",
         "Code, rules, sources and the evaluation log are in the repository linked on this page.",
     ]
     y += 30
@@ -132,13 +141,31 @@ def end_card(path):
 # Filled from docs/EVAL_LOG.md; one line per configuration that was run.
 RESULTS = [
     ["Pattern code only, no model", "129", "76", "3"],
-    ["Cloud model, masked text, 3 runs", "183–192", "13–22", "3"],
-    ["On-device model", "not run", "", ""],
+    ["On-device model (Apple), 1 run", "154", "47", "7"],
+    ["Cloud model, masked text, 3 runs", "189–193", "12–16", "3"],
 ]
 
 
 def run(cmd):
     subprocess.run(cmd, check=True)
+
+
+def read_marks(marks_file, start_file):
+    start = float(start_file.read_text())
+    marks = []
+    for line in marks_file.read_text().splitlines():
+        _, t, key = line.split()
+        marks.append((float(t) - start, key))
+    return sorted(marks)
+
+
+def steady(raw, out):
+    # A screen recording holds no frames while the screen is still, so a clip cut
+    # from it would start empty. Fill it to a constant 30 frames a second first.
+    run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-vf",
+         "fps=30,tpad=stop_mode=clone:stop_duration=60,scale=-2:1040,setsar=1",
+         "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
+    return str(out)
 
 
 def still(png, seconds, out):
@@ -147,23 +174,24 @@ def still(png, seconds, out):
 
 
 def main():
-    raw, out = sys.argv[1], sys.argv[2]
-    start = float((ROOT / "build/record_start.txt").read_text())
-    marks = []
-    for line in (ROOT / "build/marks.txt").read_text().splitlines():
-        _, t, key = line.split()
-        marks.append((float(t) - start, key))
-    marks.sort()
+    args = sys.argv[1:]
+    raw, out = args[0], args[1]
+    marks = read_marks(ROOT / "build/marks.txt", ROOT / "build/record_start.txt")
     if not marks or marks[-1][1] != "stop":
         sys.exit("the walkthrough did not reach its end (no 'stop' mark); record it again")
     tmp = pathlib.Path(tempfile.mkdtemp())
     clips = []
-    # A screen recording holds no frames while the screen is still, so a clip cut
-    # from it would start empty. Fill it to a constant 30 frames a second first.
-    steady = tmp / "steady.mp4"
-    run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-vf", "fps=30,tpad=stop_mode=clone:stop_duration=60,scale=-2:1040,setsar=1",
-         "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(steady)])
-    raw = str(steady)
+    raw = steady(raw, tmp / "steady.mp4")
+    fallback = None
+    if "--fallback" in args:
+        k = args.index("--fallback")
+        fb_raw, fb_marks, fb_start = args[k + 1:k + 4]
+        fb = read_marks(pathlib.Path(fb_marks), pathlib.Path(fb_start))
+        at = [n for n, (_, key) in enumerate(fb) if key == "hybrid"]
+        if not at:
+            sys.exit("the --fallback recording has no 'hybrid' mark")
+        n = at[0]
+        fallback = (steady(fb_raw, tmp / "steady_fb.mp4"), fb[n][0], min(fb[n + 1][0], fb[n][0] + 11.0))
 
     for i, (seconds, title, body) in enumerate(INTRO):
         png = tmp / f"intro{i}.png"
@@ -174,23 +202,33 @@ def main():
     clips.append(tmp / "a_lanes.mp4")
     still(tmp / "lanes.png", 9.0, clips[-1])
 
-    caption, shown = None, 0
+    caption, shown, number = None, 0, 0
+
+    def captioned(source, t, end, key, clip):
+        nonlocal shown, number
+        png = tmp / f"p_{key}.png"
+        if not png.exists():
+            title, body, color = CAPTIONS[key]
+            if key in NUMBERED:
+                number += 1
+                title = f"{number}  {title}"
+            panel(png, title, body, color)
+            shown += 1
+        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-to", f"{end:.2f}", "-i", source,
+             "-loop", "1", "-t", f"{end - t:.2f}", "-i", str(png), "-filter_complex",
+             "[1:v][0:v]overlay=x=110:y=20:shortest=1[v]",
+             "-map", "[v]", "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(clip)])
+        clips.append(clip)
+
     for i, (t, key) in enumerate(marks[:-1]):
         if key in CAPTIONS:
             caption = key
         end = marks[i + 1][0]
         if key.startswith("cut:") or key in ("end", "stop") or caption is None or end - t < 0.3:
             continue
-        png = tmp / f"p_{caption}.png"
-        if not png.exists():
-            panel(png, *CAPTIONS[caption])
-            shown += 1
-        clip = tmp / f"c{i:02d}.mp4"
-        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-to", f"{end:.2f}", "-i", raw,
-             "-loop", "1", "-t", f"{end - t:.2f}", "-i", str(png), "-filter_complex",
-             "[1:v][0:v]overlay=x=110:y=20:shortest=1[v]",
-             "-map", "[v]", "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(clip)])
-        clips.append(clip)
+        captioned(raw, t, end, caption, tmp / f"c{i:02d}.mp4")
+        if key == "hybrid" and fallback:
+            captioned(fallback[0], fallback[1], fallback[2], "hybridFallback", tmp / f"c{i:02d}fb.mp4")
 
     end_card(tmp / "end.png")
     clips.append(tmp / "z_end.mp4")
