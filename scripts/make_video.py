@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn a recording made by `scripts/sim.sh demo` into the demo video.
 
-    python3 scripts/make_video.py <raw.mp4> <out.mp4> [--fallback <raw2.mp4> <marks2.txt> <start2.txt>]
+    python3 scripts/make_video.py <raw.mp4> <out.mp4> [--fallback <raw2.mp4> <marks2.txt> <start2.txt>] [--srt <out.srt>]
 
 Reads build/record_start.txt and build/marks.txt (written by sim.sh demo). Each
 caption appears when that part of the walkthrough starts, stretches of waiting
@@ -12,6 +12,9 @@ than the recording shows.
 With --fallback, the plain-words part of an earlier recording, made while the
 on-device model did not answer, is put after the same part of this one, so the
 video shows both ways HybridModel can go. Its caption says when it was recorded.
+
+With --srt, the same words are also written as an English subtitle file, timed
+to the video, for uploading next to it.
 """
 import pathlib, subprocess, sys, tempfile, textwrap
 from PIL import Image, ImageDraw, ImageFont
@@ -193,16 +196,20 @@ def main():
         n = at[0]
         fallback = (steady(fb_raw, tmp / "steady_fb.mp4"), fb[n][0], min(fb[n + 1][0], fb[n][0] + 11.0))
 
+    subs = {}  # clip -> the words shown on it, for --srt
     for i, (seconds, title, body) in enumerate(INTRO):
         png = tmp / f"intro{i}.png"
         title_card(png, title, body)
         clips.append(tmp / f"a{i}.mp4")
         still(png, seconds, clips[-1])
+        subs[clips[-1]] = f"{title}\n{body}"
     lanes_card(tmp / "lanes.png")
     clips.append(tmp / "a_lanes.mp4")
     still(tmp / "lanes.png", 9.0, clips[-1])
+    subs[clips[-1]] = LANES_TEXT
 
     caption, shown, number = None, 0, 0
+    shown_titles = {}
 
     def captioned(source, t, end, key, clip):
         nonlocal shown, number
@@ -213,7 +220,9 @@ def main():
                 number += 1
                 title = f"{number}  {title}"
             panel(png, title, body, color)
+            shown_titles[key] = title
             shown += 1
+        subs[clip] = f"{shown_titles[key]}\n{CAPTIONS[key][1]}"
         run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-to", f"{end:.2f}", "-i", source,
              "-loop", "1", "-t", f"{end - t:.2f}", "-i", str(png), "-filter_complex",
              "[1:v][0:v]overlay=x=110:y=20:shortest=1[v]",
@@ -233,6 +242,7 @@ def main():
     end_card(tmp / "end.png")
     clips.append(tmp / "z_end.mp4")
     still(tmp / "end.png", 10.0, clips[-1])
+    subs[clips[-1]] = end_text()
 
     listing = tmp / "list.txt"
     listing.write_text("".join(f"file '{c}'\n" for c in clips))
@@ -242,6 +252,44 @@ def main():
     length = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
                             capture_output=True, text=True).stdout.strip()
     print(f"{out}: {float(length):.0f} s, {shown} captions, {len(clips)} clips")
+    if "--srt" in args:
+        write_srt(args[args.index("--srt") + 1], clips, subs)
+
+
+LANES_TEXT = ("Falling back to the cloud means text leaves the phone. So Freeze First uses Firebase AI Logic "
+              "hybrid inference in two lanes.\nWhat you wrote: Apple's on-device model first; the cloud only "
+              "after you see the masked text and agree; no silent fallback. Official wording: no personal data, "
+              "so HybridModel: on-device first, Gemini in the cloud if the phone cannot.")
+
+
+def end_text():
+    rows = "; ".join(f"{r[0]}: {r[1]} correct, {r[2] or '0'} missing, {r[3] or '0'} wrong" for r in RESULTS)
+    return ("Measured, with the misses. 26 fictional reports kept apart from rule-writing, 208 fields.\n" + rows + ".")
+
+
+def write_srt(path, clips, subs):
+    """One cue per run of clips showing the same words, timed by each clip's real length."""
+    def length(c):
+        return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                     str(c)], capture_output=True, text=True).stdout.strip())
+
+    def stamp(x):
+        ms = int(round(x * 1000))
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+    cues, t = [], 0.0
+    for c in clips:
+        d = length(c)
+        text = subs.get(c, "")
+        if cues and cues[-1][2] == text:
+            cues[-1][1] = t + d
+        else:
+            cues.append([t, t + d, text])
+        t += d
+    with open(path, "w") as f:
+        for n, (a, b, text) in enumerate([c for c in cues if c[2]], 1):
+            f.write(f"{n}\n{stamp(a)} --> {stamp(b)}\n{text}\n\n")
+    print(f"{path}: {len(cues)} subtitles")
 
 
 if __name__ == "__main__":
