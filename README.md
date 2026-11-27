@@ -7,6 +7,8 @@ model.
 
 Built for #BuildHybridAI 2026 on **Firebase AI Logic hybrid inference** (iOS, Swift).
 
+**Demo video (2:30):** https://youtu.be/FTPXoRPQxGw
+
 ![The account read on the device with the words behind each value highlighted, the hybrid rewrite answered on the device and, in an earlier recording, by the cloud, the masked text shown before a cloud draft, and what left the phone](docs/screenshots/flow.png)
 
 *Recorded in the iOS 26.5 simulator against a real Firebase project, with Apple Intelligence
